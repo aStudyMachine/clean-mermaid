@@ -98,7 +98,8 @@ flowchart TD
 | Open expanded | Double-click the diagram, or `⤢` in the card corner |
 | Close the expanded view | `Esc`, or double-click anywhere inside the viewer |
 | Reset to auto-fit | `Reset zoom` in the `⋯` menu, or click the zoom badge in the corner (the gesture can be given back to double-click in the settings) |
-| Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, reset |
+| Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, show as source code, reset |
+| Show as source code | Switches this card to selectable Mermaid code in Reading view or Live Preview. Click **Show as diagram** to switch back. |
 
 ### Directives
 

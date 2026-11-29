@@ -38,6 +38,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	private rendered: RenderedDiagram | null = null;
 	private theme: ThemeDefinition | null = null;
 	private plainMode = false;
+	private showingSource = false;
 
 	private cardEl: HTMLDivElement | null = null;
 	private canvasEl: HTMLDivElement | null = null;
@@ -235,7 +236,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			this.mediaEl = svgEl;
 		}
 
-		this.buildToolbar(stage);
+		const menuButton = this.buildToolbar(stage);
 		this.bindInteractions(canvas);
 		this.observeResize(card);
 		this.removeStrayRenderers();
@@ -247,9 +248,12 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		if (!this.restoreManualView(rendered, preserve) && !this.applyFit()) {
 			this.scheduleFit();
 		}
+		if (this.showingSource) {
+			this.showSource(stage, menuButton, false);
+		}
 	}
 
-	private buildToolbar(stage: HTMLElement): void {
+	private buildToolbar(stage: HTMLDivElement): HTMLButtonElement {
 		const plugin = this.plugin;
 		const toolbar = stage.createDiv({ cls: "cm-toolbar" });
 
@@ -286,6 +290,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		addItem("download", plugin.t("Download SVG", "下载 SVG"), () => this.exportSvg());
 		addItem("copy", plugin.t("Copy image", "复制图片"), () => this.copyImage());
 		addItem("code", plugin.t("Copy source", "复制源码"), () => this.copySource());
+		addItem("file-code", plugin.t("Show as source code", "显示为源代码"), () => this.showSource(stage, menuButton));
 		addItem("rotate-ccw", plugin.t("Reset zoom", "复位缩放"), () => this.resetZoom());
 
 		this.registerDomEvent(menuButton, "click", (event) => {
@@ -312,6 +317,36 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			this.resetZoom();
 		});
 		this.zoomBadgeEl = badge;
+		return menuButton;
+	}
+
+	private showSource(stage: HTMLDivElement, menuButton: HTMLButtonElement, focus = true): void {
+		const view = createDiv({ cls: "cm-source-view" });
+		const back = view.createEl("button", {
+			cls: "cm-source-back",
+			text: this.plugin.t("Show as diagram", "显示为图表"),
+		});
+		view.createEl("pre").createEl("code", { text: this.source });
+		// 实时预览中保留浏览器的文本选区，避免鼠标按下时 CodeMirror 打开围栏编辑。
+		view.addEventListener("mousedown", (event) => event.stopPropagation());
+		back.addEventListener("click", (event) => {
+			event.stopPropagation();
+			this.showingSource = false;
+			stage.hidden = false;
+			view.remove();
+			if (this.zoomState.manual) {
+				this.applyTransform();
+			} else {
+				this.applyFit();
+			}
+			menuButton.focus({ preventScroll: true });
+		});
+		this.showingSource = true;
+		stage.after(view);
+		stage.hidden = true;
+		if (focus) {
+			back.focus({ preventScroll: true });
+		}
 	}
 
 	/**
@@ -537,7 +572,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 
 	private clampPan(): void {
 		const canvas = this.canvasEl;
-		if (!canvas || !this.rendered) {
+		if (!canvas?.clientWidth || !this.rendered) {
 			return;
 		}
 		const displayWidth = this.rendered.width * this.zoomState.zoom;

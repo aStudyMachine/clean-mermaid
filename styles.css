@@ -75,6 +75,7 @@ body.theme-dark .cm-card {
 }
 
 .cm-card:hover .cm-toolbar,
+.cm-card:focus-within .cm-toolbar,
 .cm-card.cm-toolbar-always .cm-toolbar {
 	opacity: 1;
 }
@@ -185,6 +186,34 @@ body.theme-dark .cm-card {
 .cm-menu-icon svg {
 	width: 14px;
 	height: 14px;
+}
+
+/* --------------------------------------------------------------- 源代码视图 */
+
+.cm-source-view {
+	min-width: 0;
+	color: var(--text-normal);
+}
+
+.cm-source-view .cm-source-back {
+	font-size: var(--font-ui-small);
+}
+
+.cm-source-view pre {
+	max-height: 60vh;
+	margin: 8px 0 0;
+	padding: 8px 12px;
+	overflow: auto;
+	background: var(--code-background, var(--background-secondary));
+	border-radius: 6px;
+	font: var(--code-size, 0.9em)/1.5 var(--font-monospace);
+	white-space: pre;
+	user-select: text;
+}
+
+.cm-source-view pre code {
+	white-space: inherit;
+	user-select: text;
 }
 
 /* --------------------------------------------------------------- 缩放徽标 */
