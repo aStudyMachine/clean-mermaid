@@ -3,153 +3,142 @@ export type CaptureLanguage = "zh" | "en";
 export interface CaptureDiagram {
 	/** 决定文件名：`compare-<slug>-<lang>-<side>.png`。 */
 	slug: string;
-	/** 控制台里用的短标题。 */
-	title: string;
-	/** 按文档语言分的 mermaid 源码，均不含任何 `%% cm: %%` 或 `%%{init}%%` 指令。 */
+	/** 插件与原生渲染共用同一份源码，每种语言各一套。 */
 	codes: Record<CaptureLanguage, string>;
 }
 
-/** 捕获顺序即数组顺序；两侧入口都按这个顺序遍历。 */
-export const CAPTURE_LANGUAGES: readonly CaptureLanguage[] = ["zh", "en"];
+export const CAPTURE_LANGUAGES = ["zh", "en"] as const;
 
 /**
- * README「渲染对比」用的四张图，各备中英两套文案（中文文档用 `zh`、英文文档用 `en`），
- * 共 4 × 2 语言 × 2 侧 = 16 张 PNG。
- *
- * 四条容易被改坏的地方：
- * - **两侧必须同源**：插件侧与原生侧都遍历本文件，任一图只在这里改一次，不要另起副本。
- * - **状态图的状态名只能用单词**：mermaid 12.1.0 的 stateDiagram-v2 词法里状态名规则是
- *   `/^(?:[^:\n\s\-\{]+)/i`，含空格或连字符会被切成两个 token 而报错，所以英文侧写
- *   `Pending` / `Shipped`，不能写 `Pending payment` 或 `In-transit`；确需多词只能走
- *   `state "Pending payment" as s1` 的引号别名形式。
- * - **ER 图的关系标签同样只能是单词**：标签与实体名共用同一条 token 规则
- *   （`[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9\-_\[\]().,\u00C0-\uFFFF*]*`，不含空白），
- *   多写的词**不会报错**，而是被静默当成一个新实体画成孤立方框（曾因此画出名为 `with` 的框）——
- *   所以写 `tagged`，不要写 `tagged with`。判据是渲染后的图，不是 `mermaid.parse` 是否通过。
- * - **时序图的 `as` 是「id as 显示名」**：写反了不会报错，而是让消息里引用的 id 找不到声明、
- *   被 mermaid 当成新参与者自动补出一条生命线（曾因此画出 4 条生命线）。两边文案的 id 都是
- *   `U` / `W` / `A`，只有 `as` 之后的显示名随语言变。
- *
- * 四张图都是日常会写的规模（≤10 个节点），刻意避开验收库里的「大」与「极端」两节。
- * 第四张是诚实的对照组 —— 时序图不受 ELK 影响，两侧布局相同，只有配色与字体不同。
+ * README 对比图使用虚构场景，分别覆盖多分支汇合、跨子图连线和状态回路。
+ * 状态图的多词名称用带引号的显示名和独立 ID，如 `state "Safe mode" as Safe`。
  */
 export const CAPTURE_DIAGRAMS: readonly CaptureDiagram[] = [
 	{
-		slug: "build-pipeline",
-		title: "flowchart TD",
+		slug: "sky-survey",
 		codes: {
 			zh: `flowchart TD
-  A([开始]) --> B[拉取源码]
-  B --> C{缓存命中？}
-  C -->|命中| D[复用缓存依赖]
-  C -->|未命中| E[安装依赖]
-  D --> F[编译构建]
-  E --> F
-  F --> G{测试通过？}
-  G -->|通过| H[发布制品]
-  G -->|失败| I[归档日志]
-  I --> E`,
+  Plan[制定观测计划] --> Weather{天气适合？}
+  Weather -->|否| Reschedule[改期]
+  Weather -->|是| Camera[校准相机]
+  Weather -->|是| Telescope[调整望远镜]
+  Camera --> Ready[联机检查]
+  Telescope --> Ready
+  Ready --> Capture[拍摄星野]
+  Capture --> Focus[检查焦点]
+  Capture --> Coverage[检查覆盖范围]
+  Focus --> Report{质检通过？}
+  Coverage --> Report
+  Report -->|是| Archive[归档星图]
+  Report -->|否| Adjust[调整参数]
+  Adjust --> Capture`,
 			en: `flowchart TD
-  A([Start]) --> B[Checkout source]
-  B --> C{Cache hit?}
-  C -->|Hit| D[Reuse cached deps]
-  C -->|Miss| E[Install deps]
-  D --> F[Build]
-  E --> F
-  F --> G{Tests pass?}
-  G -->|Pass| H[Publish artifact]
-  G -->|Fail| I[Archive logs]
-  I --> E`,
+  Plan[Plan survey] --> Weather{Clear skies?}
+  Weather -->|No| Reschedule[Reschedule]
+  Weather -->|Yes| Camera[Calibrate camera]
+  Weather -->|Yes| Telescope[Aim telescope]
+  Camera --> Ready[Check setup]
+  Telescope --> Ready
+  Ready --> Capture[Capture sky]
+  Capture --> Focus[Check focus]
+  Capture --> Coverage[Check coverage]
+  Focus --> Report{Checks pass?}
+  Coverage --> Report
+  Report -->|Yes| Archive[Archive images]
+  Report -->|No| Adjust[Adjust settings]
+  Adjust --> Capture`,
 		},
 	},
 	{
-		slug: "order-state",
-		title: "stateDiagram-v2",
+		slug: "map-digitization",
+		codes: {
+			zh: `flowchart TD
+  subgraph Intake[采集]
+    Select[领取地图] --> Scan[扫描原件]
+    Scan --> Crop[裁切图像]
+  end
+  subgraph Review[校验]
+    Image[检查画质] --> Approval[确认入库]
+    Catalog[核对目录] --> Approval
+  end
+  subgraph Library[发布]
+    Master[保存母版] --> Viewer[上线阅览]
+    Index[生成索引] --> Viewer
+  end
+  Select --> Catalog
+  Crop --> Image
+  Image -.->|重扫| Scan
+  Catalog -.->|补录| Select
+  Approval --> Master
+  Approval --> Index`,
+			en: `flowchart TD
+  subgraph Intake[Capture]
+    Select[Pick a map] --> Scan[Scan original]
+    Scan --> Crop[Crop image]
+  end
+  subgraph Review[Review]
+    Image[Check image] --> Approval[Approve map]
+    Catalog[Check catalog] --> Approval
+  end
+  subgraph Library[Publish]
+    Master[Save master] --> Viewer[Publish map]
+    Index[Build index] --> Viewer
+  end
+  Select --> Catalog
+  Crop --> Image
+  Image -.->|Rescan| Scan
+  Catalog -.->|Add details| Select
+  Approval --> Master
+  Approval --> Index`,
+		},
+	},
+	{
+		slug: "greenhouse-control",
 		codes: {
 			zh: `stateDiagram-v2
-  [*] --> 待支付
-  待支付 --> 已支付 : 支付成功
-  待支付 --> 已关闭 : 超时未支付
-  已支付 --> 配送中 : 仓库出库
-  配送中 --> 已完成 : 签收
-  配送中 --> 配送中 : 物流轨迹更新
-  已完成 --> [*]
-  已关闭 --> [*]`,
+  state "待机" as Idle
+  state "采样" as Sample
+  state "灌溉" as Water
+  state "通风" as Vent
+  state "告警" as Alarm
+  state "保护模式" as Safe
+  state "自检" as Check
+  [*] --> Idle
+  Idle --> Sample : 定时触发
+  Sample --> Idle : 环境正常
+  Sample --> Water : 土壤过干
+  Sample --> Vent : 温度过高
+  Water --> Sample : 灌溉完毕
+  Vent --> Sample : 温度回落
+  Sample --> Alarm : 探头离线
+  Water --> Alarm : 水流中断
+  Vent --> Alarm : 风机故障
+  Alarm --> Safe : 暂停控制
+  Safe --> Check : 人工复位
+  Check --> Safe : 自检失败
+  Check --> Idle : 自检通过`,
 			en: `stateDiagram-v2
-  [*] --> Pending
-  Pending --> Paid : Payment received
-  Pending --> Closed : Payment timeout
-  Paid --> Shipped : Dispatched
-  Shipped --> Completed : Delivered
-  Shipped --> Shipped : Tracking update
-  Completed --> [*]
-  Closed --> [*]`,
-		},
-	},
-	{
-		slug: "blog-er",
-		title: "erDiagram",
-		codes: {
-			zh: `erDiagram
-  AUTHOR ||--o{ POST : 发表
-  POST }o--|{ TAG : 标记
-  AUTHOR {
-    int id PK
-    string nickname
-  }
-  POST {
-    int id PK
-    string title
-  }
-  TAG {
-    int id PK
-    string name
-  }`,
-			en: `erDiagram
-  AUTHOR ||--o{ POST : writes
-  POST }o--|{ TAG : tagged
-  AUTHOR {
-    int id PK
-    string nickname
-  }
-  POST {
-    int id PK
-    string title
-  }
-  TAG {
-    int id PK
-    string name
-  }`,
-		},
-	},
-	{
-		slug: "login-sequence",
-		title: "sequenceDiagram",
-		codes: {
-			zh: `sequenceDiagram
-  autonumber
-  actor U as 用户
-  participant W as 网页
-  participant A as 认证服务
-  U->>W: 输入账号密码
-  W->>A: POST /login
-  activate A
-  A-->>W: 返回令牌
-  deactivate A
-  W-->>U: 登录成功
-  Note over A,W: 令牌有效期 2 小时`,
-			en: `sequenceDiagram
-  autonumber
-  actor U as User
-  participant W as Web
-  participant A as Auth service
-  U->>W: Enter credentials
-  W->>A: POST /login
-  activate A
-  A-->>W: Return token
-  deactivate A
-  W-->>U: Login succeeded
-  Note over A,W: Token valid for 2 hours`,
+  state "Idle" as Idle
+  state "Sampling" as Sample
+  state "Watering" as Water
+  state "Venting" as Vent
+  state "Alarm" as Alarm
+  state "Safe mode" as Safe
+  state "Self-test" as Check
+  [*] --> Idle
+  Idle --> Sample : Timer
+  Sample --> Idle : All clear
+  Sample --> Water : Dry soil
+  Sample --> Vent : High heat
+  Water --> Sample : Cycle ends
+  Vent --> Sample : Cool again
+  Sample --> Alarm : Sensor offline
+  Water --> Alarm : No flow
+  Vent --> Alarm : Fan fault
+  Alarm --> Safe : Halt control
+  Safe --> Check : Manual reset
+  Check --> Safe : Failed
+  Check --> Idle : Passed`,
 		},
 	},
 ];

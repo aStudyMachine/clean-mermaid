@@ -1,8 +1,8 @@
 import type { MermaidConfig } from "mermaid";
 
 /**
- * Obsidian 1.14.4 自己渲染 mermaid 时用的初始化参数，逐字抄自 app.asar 里唯一的
- * `mermaid.initialize` 调用点（复核：`node scripts/scan-asar.mjs "<asar>" "mermaid.initialize"`）。
+ * Obsidian 1.14.4 渲染 Mermaid 时用的初始化参数，来自官方 asar 的 `app.js`。
+ * 复核：`node scripts/scan-asar.mjs --allow-stale "<obsidian-1.14.4.asar>" "mermaid.initialize"`。
  *
  * 三个容易看错的点，改动前先核对：
  * - 官方**没有** `theme` 键，因此走 mermaid 自带的 `default` 主题；

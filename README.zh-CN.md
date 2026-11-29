@@ -28,37 +28,37 @@ Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净�
   选「自动」时跟随 Obsidian 的界面语言。
 - **单图指令** —— `%% cm:theme=... %%`、`%% cm:layout=dagre %%`、`%% cm:plain %%`。
 
-## 渲染对比
+## Clean Mermaid 与 Obsidian 切换 Pele 前的原生效果对比
 
-下面每一组都是同一份图表源码。**左**侧是本插件的出厂默认（ELK 布局、Clean Light 主题、卡片）；
-**右**侧是 Obsidian 自带的 Mermaid 渲染。两侧按同一显示宽度呈现：插件做自适应，Obsidian 则把
-流程图锁在阅读列宽度上，所以像素尺寸本身不在对比结论里。
+每组图渲染同一份 Mermaid 源码。Clean Mermaid 使用默认的 **ELK** 布局和 **Clean Light** 主题。
+Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 **Dagre**。
+[Obsidian 从 1.15 起切换至 Pele](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/)。
 
-### 流程图 —— 布局引擎
+### 地图数字化 · 跨子图连线
 
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
+插件在采集和校验两个子图之间为「重扫」和「补录」留出空间。Obsidian 1.14.4 把这两个返回标签排在采集子图内。
+
+| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-build-pipeline-zh-plugin.png" alt="Clean Mermaid 以 ELK 渲染的构建流程图：折线绕行、节点尺寸一致" width="300" /> | <img src="images/compare-build-pipeline-zh-native.png" alt="同一张流程图在 Obsidian 内置 Mermaid 下的 Dagre 渲染：曲线连线、排布更紧" width="300" /> |
+| <img src="images/compare-map-digitization-zh-plugin.png" alt="Clean Mermaid 地图数字化流程图，两条返回线的标签位于采集和校验之间" width="360" /> | <img src="images/compare-map-digitization-zh-native.png" alt="Obsidian 1.14.4 原生地图数字化流程图，两条返回线的标签位于采集子图内" width="360" /> |
 
-### 状态图 —— 间距与连线走向
+### 温室控制 · 双向状态转移
 
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
+插件给「采样」与「灌溉」「通风」之间的往返箭头分别留出走线空间。原生图的纵向排布更紧凑，几条转移标签集中在「采样」旁。
+
+| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-order-state-zh-plugin.png" alt="Clean Mermaid 渲染的订单状态图：自环与转移标签都在画布内" width="300" /> | <img src="images/compare-order-state-zh-native.png" alt="同一张状态图在 Obsidian 内置 Mermaid 下的渲染：曲线连线，一个标签溢出画布" width="300" /> |
+| <img src="images/compare-greenhouse-control-zh-plugin.png" alt="Clean Mermaid 温室控制状态图，双向转移分别走线" width="360" /> | <img src="images/compare-greenhouse-control-zh-native.png" alt="Obsidian 1.14.4 原生温室控制状态图，转移曲线在采样附近汇集" width="360" /> |
 
-### ER 图 —— 实体框
+### 星野观测 · 分支汇合与重试
 
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
+两张图的重试线都沿右侧返回。插件用直角连线排布并行检查，「天气适合？」和「质检通过？」的判断菱形也更贴合文字。
+
+| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-blog-er-zh-plugin.png" alt="Clean Mermaid 渲染的三表 ER 图" width="250" /> | <img src="images/compare-blog-er-zh-native.png" alt="同一张三表 ER 图在 Obsidian 内置 Mermaid 下的渲染" width="250" /> |
+| <img src="images/compare-sky-survey-zh-plugin.png" alt="Clean Mermaid 星野观测流程图，使用直角连线和紧凑的判断菱形" width="360" /> | <img src="images/compare-sky-survey-zh-native.png" alt="Obsidian 1.14.4 原生星野观测流程图，使用曲线分支和较大的判断菱形" width="360" /> |
 
-### 时序图 —— 只有配色不同
-
-时序图不由 ELK 驱动，两侧布局完全一致，差别只在主题配色与字体。放进来是为了不把布局引擎的作用说满。
-
-| Clean Mermaid | Obsidian 原生 |
-| --- | --- |
-| <img src="images/compare-login-sequence-zh-plugin.png" alt="Clean Mermaid 渲染的登录时序图" width="420" /> | <img src="images/compare-login-sequence-zh-native.png" alt="同一张登录时序图在 Obsidian 内置 Mermaid 下的渲染" width="420" /> |
+[查看全部示例的 Mermaid 源码](tests/browser/capture-diagrams.ts)
 
 ## 安装
 

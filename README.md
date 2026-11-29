@@ -33,39 +33,40 @@ pan, expanded view, PNG/SVG export and themable colours.
   notice follow 中文 / English, or Obsidian's own interface language when set to "Auto".
 - **Per-diagram directives** — `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`.
 
-## Rendering comparison
+## Clean Mermaid vs. Obsidian before Pele
 
-Every pair below is the same diagram source. **Left** is this plugin with its factory defaults (ELK
-layout, Clean Light theme, card). **Right** is Obsidian's own Mermaid rendering. Both sides are
-displayed at the same width; the plugin auto-fits while Obsidian pins flowcharts to the
-reading-column width, so absolute pixel size is not part of the claim.
+Each pair renders the same Mermaid source. Clean Mermaid uses its default **ELK** layout and
+**Clean Light** theme. Obsidian 1.14.4 uses its bundled **Mermaid 11.13.0** with its original
+settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### Flowchart — layout engine
+### Map digitization · cross-group connections
 
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
+The plugin adds space between Capture and Review for the **Rescan** and **Add details** labels.
+In Obsidian 1.14.4, those labels sit inside Capture.
+
+| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-build-pipeline-en-plugin.png" alt="Build-pipeline flowchart rendered by Clean Mermaid with ELK: orthogonal edges routed around the canvas, evenly sized nodes" width="300" /> | <img src="images/compare-build-pipeline-en-native.png" alt="The same flowchart rendered by Obsidian's built-in Mermaid with Dagre: curved edges, tighter columns" width="300" /> |
+| <img src="images/compare-map-digitization-en-plugin.png" alt="Clean Mermaid map workflow with two return labels between Capture and Review" width="360" /> | <img src="images/compare-map-digitization-en-native.png" alt="Native Obsidian 1.14.4 map workflow with both return labels inside Capture" width="360" /> |
 
-### State diagram — spacing and edge routing
+### Greenhouse control · two-way transitions
 
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
+The plugin gives each transition to and from **Sampling** its own lane. The native render
+packs those transitions into less vertical space, with several labels close to **Sampling**.
+
+| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-order-state-en-plugin.png" alt="Order state diagram rendered by Clean Mermaid: self-loop and transition labels kept inside the canvas" width="300" /> | <img src="images/compare-order-state-en-native.png" alt="The same state diagram rendered by Obsidian's built-in Mermaid: curved edges, one label overflows the canvas" width="300" /> |
+| <img src="images/compare-greenhouse-control-en-plugin.png" alt="Clean Mermaid greenhouse state diagram with separate lanes for two-way transitions" width="360" /> | <img src="images/compare-greenhouse-control-en-native.png" alt="Native Obsidian 1.14.4 greenhouse state diagram with curved transitions close to Sampling" width="360" /> |
 
-### ER diagram — entity boxes
+### Sky survey · branches and retry
 
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
+Both diagrams route the retry along the right. The plugin uses right-angle connectors for the
+parallel checks and fits the decision diamonds more closely around **Clear skies?** and **Checks pass?**.
+
+| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-blog-er-en-plugin.png" alt="Three-table ER diagram rendered by Clean Mermaid" width="250" /> | <img src="images/compare-blog-er-en-native.png" alt="The same ER diagram rendered by Obsidian's built-in Mermaid" width="250" /> |
+| <img src="images/compare-sky-survey-en-plugin.png" alt="Clean Mermaid sky survey flowchart with right-angle connectors and compact decision diamonds" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="Native Obsidian 1.14.4 sky survey flowchart with curved branches and larger decision diamonds" width="360" /> |
 
-### Sequence diagram — colours only
-
-ELK does not drive sequence diagrams, so the layout is identical on both sides; only the theme and
-typography differ. Kept here so the comparison does not overstate what the layout engine changes.
-
-| Clean Mermaid | Obsidian native |
-| --- | --- |
-| <img src="images/compare-login-sequence-en-plugin.png" alt="Login sequence diagram rendered by Clean Mermaid" width="420" /> | <img src="images/compare-login-sequence-en-native.png" alt="The same sequence diagram rendered by Obsidian's built-in Mermaid" width="420" /> |
+[Mermaid source for all examples](tests/browser/capture-diagrams.ts)
 
 ## Installation
 

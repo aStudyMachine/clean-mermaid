@@ -109,11 +109,11 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   `themes` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
 - `npm run test:browser`：构建并托管 `tests/browser/` 的两个真实渲染验证页（主题 × 布局、主题与缓存
   不变量），升级 mermaid 前必跑
-- `npm run extract-mermaid`（asar 路径可省，默认自动取本机**实际运行**的那份）+ `npm run shots`：
-  **维护者本机生成 README 素材用，不属于贡献流程**（不要要求贡献者跑）。前者把 **Obsidian 自带的那份
-  mermaid**（1.14.4 为 11.13.0）取到 `tests/browser/obsidian-mermaid.min.js`（已 gitignore），后者构建两个
-  捕获页并把 PNG 写进 `images/`。「原生」一侧必须用取出来的这份 —— mermaid 12 起 flowchart 默认布局就是
-  ELK，用插件自带的 12.1.0 复现原生会得到两张一样的图。
+- README 对比图由维护者本机生成。下载 [Obsidian 1.14.4 官方发行包](https://github.com/obsidianmd/obsidian-releases/releases/tag/v1.14.4)
+  中的 `obsidian-1.14.4.asar.gz` 并解压，然后运行
+  `npm run extract-mermaid -- --allow-stale "<obsidian-1.14.4.asar>"`，将内置的 Mermaid 11.13.0 提取到
+  `tests/browser/obsidian-mermaid.min.js`（已 gitignore）。运行 `npm run shots`，打开它给出的插件和原生两个
+  捕获页，等两种语言的 PNG 写入 `images/`。原生侧固定使用切换 Pele 前的 Obsidian 1.14.4。
 - `npm run verify:takeover`：把接管依赖的 Obsidian 侧事实（阅读视图后处理器排序、实时预览硬编码
   mermaid、`docViewUpdate` 钩子、信任键、图片灯箱、内置 mermaid 版本）逐条对着 asar 断言，输出 PASS/FAIL
   （`scripts/verify-takeover.mjs` 里的清单与 [docs/obsidian-internals.md](docs/obsidian-internals.md) 一一对应）。
