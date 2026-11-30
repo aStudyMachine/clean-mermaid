@@ -47,6 +47,7 @@ export interface CleanMermaidSettings {
 	fixedThemeId: string;
 
 	layoutEngine: LayoutEngine;
+	diagramLayouts: Record<string, Record<string, LayoutEngine>>;
 	elkMergeEdges: ElkMergeEdges;
 	elkNodePlacement: ElkNodePlacement;
 
@@ -81,6 +82,7 @@ export const DEFAULT_SETTINGS: CleanMermaidSettings = {
 	fixedThemeId: "clean-light",
 
 	layoutEngine: "elk",
+	diagramLayouts: {},
 	elkMergeEdges: "default",
 	elkNodePlacement: "default",
 

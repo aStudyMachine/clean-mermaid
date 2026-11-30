@@ -1,4 +1,5 @@
-import { MarkdownPostProcessorContext, MarkdownRenderChild, Notice, setIcon, setTooltip } from "obsidian";
+import { MarkdownRenderChild, Menu, Notice, setIcon, setTooltip } from "obsidian";
+import type { DiagramIdentity } from "./diagram-layout";
 import type CleanMermaidPlugin from "./main";
 import { clamp, computeFit, MAX_SCALE, MIN_SCALE } from "./fit";
 import { peekRendered, renderDiagram, type RenderRequest, type RenderedDiagram } from "./renderer";
@@ -46,6 +47,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	private zoomBadgeEl: HTMLDivElement | null = null;
 	private resizeObserver: ResizeObserver | null = null;
 	private menuEl: HTMLDivElement | null = null;
+	private layoutMenu: Menu | null = null;
 	/** 上次用来决定适配的输入，用来区分「改适配参数」与「改无关设置」。 */
 	private fitInputs = "";
 	/** 决定渲染几何的因素；只有它变了才该丢掉用户的手动视角。 */
@@ -62,7 +64,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	constructor(
 		containerEl: HTMLElement,
 		source: string,
-		_context: MarkdownPostProcessorContext | undefined,
+		readonly identity: DiagramIdentity | undefined,
 		plugin: CleanMermaidPlugin,
 	) {
 		super(containerEl);
@@ -85,6 +87,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	onunload(): void {
 		this.plugin.unregisterBlock(this);
 		this.plugin.releaseMenu(this.closeMenu);
+		this.layoutMenu?.hide();
 		this.token++;
 		this.resizeObserver?.disconnect();
 		this.resizeObserver = null;
@@ -100,7 +103,8 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 
 		const plain = !settings.enableRendering || directives.plain === true;
 		const theme = plain ? null : resolveActiveTheme(settings, isDark, directives.themeId);
-		const layout: LayoutEngine = plain ? "dagre" : directives.layout ?? settings.layoutEngine;
+		const override = this.identity && this.plugin.getDiagramLayout(this.identity);
+		const layout: LayoutEngine = plain ? "dagre" : override ?? directives.layout ?? settings.layoutEngine;
 
 		// 几何因素与「只影响界面/导出」的因素分开记：换语言、切换图片化都会重建卡片，
 		// 但没必要把用户的缩放/平移丢掉。
@@ -183,6 +187,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	}
 
 	private build(rendered: RenderedDiagram, plain: boolean, preserve: ManualView | null): void {
+		this.layoutMenu?.hide();
 		this.rendered = rendered;
 		if (plain) {
 			this.buildPlainView(rendered);
@@ -291,6 +296,10 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		addItem("copy", plugin.t("Copy image", "复制图片"), () => this.copyImage());
 		addItem("code", plugin.t("Copy source", "复制源码"), () => this.copySource());
 		addItem("file-code", plugin.t("Show as source code", "显示为源代码"), () => this.showSource(stage, menuButton));
+		const identity = this.identity;
+		if (identity) {
+			addItem("workflow", plugin.t("Layout", "布局"), () => this.showLayoutMenu(identity, menuButton));
+		}
 		addItem("rotate-ccw", plugin.t("Reset zoom", "复位缩放"), () => this.resetZoom());
 
 		this.registerDomEvent(menuButton, "click", (event) => {
@@ -318,6 +327,38 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		});
 		this.zoomBadgeEl = badge;
 		return menuButton;
+	}
+
+	private showLayoutMenu(identity: DiagramIdentity, anchor: HTMLButtonElement): void {
+		const plugin = this.plugin;
+		const menu = new Menu().setUseNativeMenu(false);
+		const close = () => menu.hide();
+		menu.onHide(() => {
+			this.layoutMenu = null;
+			plugin.releaseMenu(close);
+		});
+		const selected = plugin.getDiagramLayout(identity);
+		const choices: { label: string; layout?: LayoutEngine }[] = [
+			{ label: plugin.t("Follow default", "跟随默认") },
+			{ label: "ELK", layout: "elk" },
+			{ label: "Dagre", layout: "dagre" },
+		];
+		for (const { label, layout } of choices) {
+			menu.addItem((item) => {
+				item.setTitle(label).setChecked(layout === selected).onClick(async () => {
+					try {
+						await plugin.setDiagramLayout(identity, layout);
+					} catch (error) {
+						console.warn("[clean-mermaid] failed to save a diagram layout", error);
+						new Notice(plugin.t("Could not save the diagram layout.", "无法保存图表布局。"));
+					}
+				});
+			});
+		}
+		const { left, bottom } = anchor.getBoundingClientRect();
+		plugin.claimMenu(close);
+		this.layoutMenu = menu;
+		menu.showAtPosition({ x: left, y: bottom }, anchor.ownerDocument);
 	}
 
 	private showSource(stage: HTMLDivElement, menuButton: HTMLButtonElement, focus = true): void {

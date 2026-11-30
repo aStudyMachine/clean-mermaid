@@ -23,6 +23,7 @@ const base: CleanMermaidSettings = {
 	followAppearance: true,
 	fixedThemeId: "clean-light",
 	layoutEngine: "elk",
+	diagramLayouts: {},
 	elkMergeEdges: "default",
 	elkNodePlacement: "default",
 	fitMode: "width",

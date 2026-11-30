@@ -54,7 +54,8 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 | `src/mermaid-runtime.ts` | 自带 mermaid 运行时：初始化配置、`%%{init}%%` 指令注入、判断节点形状改写、LRU 缓存。**唯一**直接 import `mermaid` 的文件 |
 | `src/render-engine.ts` | 渲染引擎契约（类型 + `RenderEngine` 接口）。无运行时依赖，纯逻辑模块与单测都可引用 |
 | `src/renderer.ts` | 组合根：决定上层拿到的引擎。换渲染器只需改这里 + 一个实现文件 |
-| `src/serial-queue.ts` | 纯函数串行队列：判断节点形状设置与 `mermaid.render` 不能交错（有单测） |
+| `src/serial-queue.ts` | Mermaid 渲染和插件设置写入使用的串行队列（有单测） |
+| `src/diagram-layout.ts` | 识别阅读视图和实时预览中的 Mermaid 围栏，用于保存单图布局（有单测） |
 | `src/svg-utils.ts` | 与引擎无关的 SVG 处理：`data:` URL 转换、像素尺寸归一化、剥 `max-width` |
 | `src/themes.ts` | 内置主题、自定义主题解析与校验、明暗主题选择 |
 | `src/fit.ts` | 纯函数自适应计算（不依赖 Obsidian，便于单测） |
@@ -64,7 +65,7 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 | `src/i18n.ts` | 语言检测（`auto` 跟随 Obsidian）与插件所有界面文案共用的中英取词 |
 | `src/settings.ts` | 设置模型与设置面板（含自定义主题 JSON 编辑器与界面语言选项） |
 | `styles.css` | 全部样式，类名以 `cm-` 命名空间；明暗通过 `body.theme-dark` 区分 |
-| `tests/` | 纯逻辑模块的 vitest 单测（`directives.ts`、`decision-shape.ts`、`fit.ts`、`themes.ts`、`i18n.ts`、`hints.ts`、`serial-queue.ts`、`scripts/resolve-vault.mjs`） |
+| `tests/` | 纯逻辑模块的 vitest 单测（`directives.ts`、`diagram-layout.ts`、`decision-shape.ts`、`fit.ts`、`themes.ts`、`i18n.ts`、`hints.ts`、`serial-queue.ts`、`scripts/resolve-vault.mjs`） |
 | `tests/browser/` | 真实 mermaid 渲染的浏览器验证脚本（主题 × 布局产出、主题与缓存不变量），以及 README 对比图的捕获链路（`capture-*`、`native-config.ts`）—— 维护者本机的素材工具，不属于贡献流程 |
 | `images/` | README 对比图的 PNG，由上面那条链路生成。中英各一套：中文文档用文件名带 `-zh-` 的，英文文档用带 `-en-` 的；重跑 `npm run shots` 时**两语言必须一起跑**，否则两套图文案会与源码脱节 |
 | `scripts/extract-obsidian-mermaid.mjs` | 从 Obsidian 的 asar 里取出它自带的 mermaid 构建，供 README 对比图的「原生」一侧使用 —— 维护者本机用，见 `AGENTS.md` |
@@ -138,6 +139,9 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
    在阅读视图和实时预览里，手动缩放图表后选择「显示为源代码」。确认只有当前卡片切换，
    源码保留缩进和指令，长行可在卡片内滚动，选中并复制文本时不会打开编辑器。
    点击「显示为图表」后，确认恢复此前的缩放。
+   选择「布局 → Dagre」，确认另一视图中的同一张图同步更新，源码相同的另一张图仍用自己的布局。
+   重载插件后确认选择仍在，再选「跟随默认」恢复单图指令或全局布局，并核对笔记内容保持原样。
+   带缩进的围栏和列表项中的图表也各验收一次。
 9. `%% cm:theme=neutral %%`、`%% cm:layout=dagre %%`、`%% cm:plain %%` 行为符合文档，
    且指令行不会出现在渲染结果中。
 10. 自定义主题：非法 JSON 被拒绝并保留上一版生效值；合法 JSON 立即生效。删除正在使用的自定义主题后，

@@ -1,10 +1,12 @@
-import { getLanguage, MarkdownPostProcessorContext, Notice, Plugin } from "obsidian";
+import { getLanguage, MarkdownPostProcessorContext, Notice, Plugin, type TFile } from "obsidian";
 import { CleanMermaidBlock } from "./block";
+import { findDiagramFence, indexDiagramFences, type DiagramIdentity } from "./diagram-layout";
 import { markViewerHintAnnounced, viewerHintAnnounced, viewerOpened } from "./hints";
 import { pick, resolveLanguage, type Language } from "./i18n";
 import { createLivePreviewExtension } from "./livepreview";
+import { createSerialQueue } from "./serial-queue";
 import { repairThemeReferences } from "./themes";
-import { CleanMermaidSettingTab, DEFAULT_SETTINGS, migrateSettings, type CleanMermaidSettings } from "./settings";
+import { CleanMermaidSettingTab, DEFAULT_SETTINGS, migrateSettings, type CleanMermaidSettings, type LayoutEngine } from "./settings";
 
 /**
  * Clean Mermaid —— 把每个 ```mermaid 代码块渲染成一张干净的卡片：
@@ -18,6 +20,8 @@ export default class CleanMermaidPlugin extends Plugin {
 	private viewerHintShown = false;
 
 	private readonly blocks = new Set<CleanMermaidBlock>();
+	private readonly saveQueue = createSerialQueue();
+	private diagramIndex: { markdown: string; fences: ReturnType<typeof indexDiagramFences> } | undefined;
 	private commandsRegistered = false;
 	/** 各编辑器视图的重扫入口；只有渲染开关真正切换时才统一通知。 */
 	private readonly livePreviewRescans = new Set<() => void>();
@@ -33,7 +37,12 @@ export default class CleanMermaidPlugin extends Plugin {
 			this.registerMarkdownCodeBlockProcessor(
 				"mermaid",
 				(source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-					ctx.addChild(new CleanMermaidBlock(el, source, ctx, this));
+					const file = this.app.vault.getFileByPath(ctx.sourcePath);
+					const section = file && ctx.getSectionInfo(el);
+					const identity = file && section
+						? this.identifyDiagram(file, section.text, section.lineStart, source, section.lineEnd)
+						: undefined;
+					ctx.addChild(new CleanMermaidBlock(el, source, identity, this));
 				},
 				-100,
 			);
@@ -56,7 +65,50 @@ export default class CleanMermaidPlugin extends Plugin {
 		this.registerEvent(this.app.workspace.on("css-change", () => this.refreshAll()));
 	}
 
+	identifyDiagram(file: TFile, markdown: string, line: number, source: string, endLine = line): DiagramIdentity | undefined {
+		if (this.diagramIndex?.markdown !== markdown) {
+			this.diagramIndex = { markdown, fences: indexDiagramFences(markdown) };
+		}
+		const fence = findDiagramFence(this.diagramIndex.fences, source, line, endLine);
+		return fence ? { file, id: fence.id } : undefined;
+	}
+
+	getDiagramLayout({ file, id }: DiagramIdentity): LayoutEngine | undefined {
+		const layout = this.settings.diagramLayouts[file.path]?.[id];
+		return layout === "elk" || layout === "dagre" ? layout : undefined;
+	}
+
+	async setDiagramLayout(identity: DiagramIdentity, layout: LayoutEngine | undefined): Promise<void> {
+		await this.saveQueue(async () => {
+			if (this.getDiagramLayout(identity) === layout) {
+				return;
+			}
+			const { file, id } = identity;
+			const layouts = this.settings.diagramLayouts;
+			const choices = { ...layouts[file.path] };
+			if (layout) {
+				choices[id] = layout;
+			} else {
+				delete choices[id];
+			}
+			const nextLayouts = { ...layouts };
+			if (Object.keys(choices).length) {
+				nextLayouts[file.path] = choices;
+			} else {
+				delete nextLayouts[file.path];
+			}
+			await this.saveData({ ...this.settings, diagramLayouts: nextLayouts });
+			this.settings.diagramLayouts = nextLayouts;
+			for (const block of this.blocks) {
+				if (block.identity?.file === file && block.identity.id === id) {
+					void block.refresh();
+				}
+			}
+		});
+	}
+
 	onunload(): void {
+		this.closeOpenMenu();
 		this.blocks.clear();
 		this.livePreviewRescans.clear();
 		this.openMenuCloser = null;
@@ -162,14 +214,16 @@ export default class CleanMermaidPlugin extends Plugin {
 	}
 
 	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
+		await this.saveQueue(() => this.saveData(this.settings));
 	}
 
 	async updateSettings(patch: Partial<CleanMermaidSettings>): Promise<void> {
-		const renderingToggled =
-			"enableRendering" in patch && patch.enableRendering !== this.settings.enableRendering;
-		Object.assign(this.settings, patch);
-		await this.saveSettings();
+		const renderingToggled = await this.saveQueue(async () => {
+			const toggled = "enableRendering" in patch && patch.enableRendering !== this.settings.enableRendering;
+			Object.assign(this.settings, patch);
+			await this.saveData(this.settings);
+			return toggled;
+		});
 		if ("language" in patch) {
 			this.registerCommands();
 		}
