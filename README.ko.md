@@ -1,0 +1,142 @@
+# Clean Mermaid
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
+Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모음이 있는 카드로 표시합니다. **ELK 레이아웃**, 자동 맞춤, 확대·축소와 이동, 확대 보기, PNG·SVG 내보내기, 테마 설정을 지원합니다.
+
+## 주요 기능
+
+- **카드 표시**: 읽기 보기와 라이브 미리보기에서 다이어그램을 테두리가 있는 카드에 담아 가운데에 배치합니다.
+- **기본 레이아웃은 ELK**: 복잡한 순서도를 계층적으로 배치합니다. 전체 또는 개별 다이어그램의 레이아웃을 Dagre로 바꿀 수 있습니다.
+- **자동 맞춤**: 다이어그램을 창 너비에 맞추고, 세로로 긴 다이어그램이 표시 영역을 지나치게 많이 차지하지 않도록 높이를 제한합니다.
+- **확대·축소와 이동**: `Ctrl/Cmd + 스크롤`로 포인터를 중심으로 10%~800% 범위에서 확대하거나 축소합니다. 확대된 다이어그램은 끌어서 이동할 수 있습니다. 일반 스크롤로는 노트를 스크롤합니다.
+- **이미지로 표시**: Obsidian 테마나 CSS 스니펫의 영향을 받지 않으며, 화면에 보이는 모양으로 내보낼 수 있습니다.
+- **내보내기**: `⋯` 메뉴에서 2× PNG, SVG를 다운로드하거나 이미지와 Mermaid 소스 코드를 복사할 수 있습니다.
+- **확대 보기**: 다이어그램을 두 번 클릭하거나 `⤢`를 클릭하면 표시 영역의 너비 92%, 높이 88%인 창이 열립니다. 다이어그램은 창에 맞춰 최대 800%까지 확대됩니다. 창의 가장자리나 모서리를 끌어 크기를 바꿀 수 있습니다. 자동 맞춤을 켜면 창 크기에 맞춰 조정되며, 수동으로 확대·축소하거나 이동하면 자동 맞춤이 꺼집니다. `0` 키나 도구 모음의 버튼으로 다시 켤 수 있고, 창 안을 두 번 클릭하면 닫힙니다. 스크롤과 핀치 확대·축소, 내보내기도 지원합니다.
+- **기본 제공 테마 4종**: Clean Light, Clean Dark, Neutral, GitHub Light. Mermaid의 `themeVariables`를 JSON으로 지정해 사용자 지정 테마를 만들 수 있으며 입력값을 검증합니다.
+- **라이트·다크 모드 지원**: Obsidian 모양에 맞춰 테마를 바꾸고 다이어그램을 다시 그립니다.
+- **표시 언어**: 한국어, 영어, 중국어 간체, 일본어를 지원합니다. ‘자동’을 선택하면 Obsidian의 표시 언어를 따릅니다.
+- **다이어그램별 지시문**: `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`를 지원합니다.
+
+## Pele 전환 전 Obsidian과 비교
+
+각 비교에는 동일한 Mermaid 소스를 사용했습니다. Clean Mermaid는 기본 **ELK**와 **Clean Light**를 사용합니다. Obsidian 1.14.4는 내장 **Mermaid 11.13.0**을 기본 **Dagre** 레이아웃으로 사용합니다. 그림 속 라벨은 영어입니다. [Obsidian 1.15에서 Pele로 전환했습니다](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
+
+### 지도 디지털화 · 그룹 간 연결
+
+Clean Mermaid는 수집과 검토 사이에 ‘다시 스캔’과 ‘세부 정보 추가’ 라벨을 배치합니다. Obsidian 1.14.4에서는 두 라벨 모두 수집 그룹 안에 있습니다.
+
+| Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
+| --- | --- |
+| <img src="images/compare-map-digitization-en-plugin.png" alt="수집과 검토 사이에 되돌아가는 연결선 라벨 두 개가 있는 Clean Mermaid 지도 작업 흐름" width="360" /> | <img src="images/compare-map-digitization-en-native.png" alt="되돌아가는 연결선 라벨 두 개가 수집 그룹 안에 있는 Obsidian 기본 지도 작업 흐름" width="360" /> |
+
+### 온실 제어 · 양방향 상태 전환
+
+Clean Mermaid에서는 측정 상태로 들어가고 나오는 연결선이 서로 다른 경로를 지납니다. Obsidian 1.14.4에서는 세로 간격이 더 좁고 여러 라벨이 측정 상태 주변에 모입니다.
+
+| Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
+| --- | --- |
+| <img src="images/compare-greenhouse-control-en-plugin.png" alt="양방향 전환이 별도의 경로를 사용하는 Clean Mermaid 온실 상태 다이어그램" width="360" /> | <img src="images/compare-greenhouse-control-en-native.png" alt="측정 상태 가까이에 곡선과 라벨이 배치된 Obsidian 기본 온실 상태 다이어그램" width="360" /> |
+
+### 하늘 관측 · 분기와 재시도
+
+두 다이어그램 모두 재시도 연결선을 오른쪽에 배치합니다. Clean Mermaid는 병렬 확인에 직각 연결선을 사용하고 판단 노드의 마름모를 라벨에 맞춰 작게 그립니다.
+
+| Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
+| --- | --- |
+| <img src="images/compare-sky-survey-en-plugin.png" alt="직각 연결선과 작은 마름모를 사용하는 Clean Mermaid 하늘 관측 순서도" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="곡선 분기와 큰 마름모를 사용하는 Obsidian 기본 하늘 관측 순서도" width="360" /> |
+
+[비교에 사용한 Mermaid 소스](tests/browser/capture-diagrams.ts)
+
+## 설치
+
+1. [최신 릴리스](https://github.com/aStudyMachine/clean-mermaid/releases/latest)에서 `main.js`, `manifest.json`, `styles.css`를 다운로드합니다.
+2. 보관함의 `.obsidian/plugins/clean-mermaid/`에 넣습니다.
+3. Obsidian의 **설정 → 커뮤니티 플러그인**에서 **Clean Mermaid**를 켭니다.
+
+소스 빌드, 로컬 개발 및 테스트는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+
+## 사용 방법
+
+평소처럼 Mermaid 블록을 작성합니다.
+
+````markdown
+```mermaid
+flowchart TD
+  A[시작] --> B{확인}
+  B -->|통과| C[배포]
+  B -->|실패| D[수정]
+```
+````
+
+### 조작
+
+| 작업 | 조작 방법 |
+| --- | --- |
+| 확대·축소 | 카드에서는 `Ctrl/Cmd + 스크롤`, 확대 보기에서는 스크롤 또는 핀치 |
+| 이동 | 확대된 다이어그램을 마우스 왼쪽 버튼으로 끌기 |
+| 확대 보기로 열기 | 다이어그램을 두 번 클릭하거나 카드의 `⤢` 클릭 |
+| 확대 보기 닫기 | `Esc` 키를 누르거나 창 안을 두 번 클릭 |
+| 자동 맞춤으로 돌아가기 | `⋯` 메뉴의 ‘배율 초기화’ 또는 카드의 배율 표시를 클릭합니다. 설정에서 두 번 클릭 동작으로 지정할 수도 있습니다 |
+| 메뉴 | 카드 오른쪽 위의 `⋯`에서 PNG, SVG, 이미지 복사, 소스 코드 복사, 소스 코드로 표시, 레이아웃, 배율 초기화 선택 |
+| 소스 코드로 표시 | 라이브 미리보기에서는 노트의 Mermaid 블록을 바로 편집할 수 있습니다. 커서를 블록 밖으로 옮기면 다이어그램으로 돌아갑니다. 읽기 보기에서는 코드를 선택하거나 복사하고 ‘다이어그램으로 돌아가기’를 누를 수 있습니다 |
+| 레이아웃 | 현재 다이어그램에 **ELK** 또는 **Dagre**를 지정합니다. 선택 항목은 플러그인 설정에 저장되며 노트 내용은 그대로 유지됩니다. ‘기본 설정 따르기’를 선택하면 `cm:layout` 지시문 또는 전체 설정을 따릅니다 |
+
+노트에서 Mermaid 블록의 위치를 확인할 수 있는 카드에는 ‘레이아웃’ 메뉴가 표시됩니다. 노트 이름이나 다이어그램 소스를 바꾼 경우 레이아웃을 다시 선택하세요.
+
+### 지시문
+
+지시문은 블록 맨 위에 작성합니다. 렌더링된 다이어그램에는 표시되지 않습니다.
+
+````markdown
+```mermaid
+%% cm:theme=neutral %%
+%% cm:layout=dagre %%
+flowchart LR
+  A --> B
+```
+````
+
+| 지시문 | 효과 |
+| --- | --- |
+| `%% cm:theme=<id> %%` | 이 다이어그램에 기본 제공 또는 사용자 지정 테마 적용 |
+| `%% cm:layout=elk\|dagre %%` | 이 다이어그램의 레이아웃 엔진 지정 |
+| `%% cm:plain %%` | Mermaid 기본 모양으로 표시. 카드와 도구 모음은 표시하지 않음 |
+
+직접 작성한 `%%{init: ...}%%` 지시문이 플러그인 설정보다 우선합니다.
+
+판단 노드(`A{...}`)는 기본적으로 라벨 크기에 맞춘 작은 마름모로 표시됩니다. 기본 모양을 쓰려면 **설정 → 렌더링 → 판단 노드 모양**에서 ‘Mermaid 기본 정사각형’을 선택하세요. `%% cm:plain %%` 블록에는 기본 모양이 적용됩니다.
+
+## 설정
+
+| 그룹 | 설정 항목 |
+| --- | --- |
+| 언어(설정 화면 상단) | 자동(Obsidian 설정 따르기), English, 简体中文, 日本語, 한국어 |
+| 모양 | 라이트·다크 모드 테마, Obsidian 모양 따르기, 고정 테마 |
+| 레이아웃 | ELK·Dagre 선택, ELK 연결선 합치기와 노드 배치, 자동 맞춤, 최대 확대 배율, 최대 높이 |
+| 조작 | Ctrl/Cmd + 스크롤로 확대·축소, 끌어서 이동, 도구 모음 표시, 두 번 클릭 동작 |
+| 렌더링 | Clean Mermaid 렌더링, 이미지로 표시, `%% cm: %%` 지시문, 판단 노드 모양 |
+| 내보내기 | PNG 해상도(1×·2×·3×), PNG 배경(테마 배경색·투명) |
+| 사용자 지정 테마 | 추가, JSON 편집, 삭제. 잘못된 JSON을 입력하면 마지막으로 유효했던 설정을 유지합니다 |
+
+## 호환성
+
+- Mermaid 블록을 렌더링하는 플러그인은 하나만 켜세요. 다른 렌더러가 감지되면 Clean Mermaid가 한 번 알립니다.
+- ELK는 순서도, 상태 다이어그램, 클래스 다이어그램, ER 다이어그램 등 레이아웃을 바꿀 수 있는 유형에 적용됩니다. 시퀀스 다이어그램, 원형 차트, 간트 차트 등은 고유 레이아웃을 사용합니다.
+- 데스크톱 Obsidian 1.14.4 이상을 지원합니다. 내보내기에는 브라우저 다운로드 기능을 사용합니다.
+- 렌더러가 포함되어 있어 Obsidian에 내장된 Mermaid 버전에 의존하지 않습니다. `main.js` 크기는 수 MB입니다.
+- 플러그인을 끄면 Obsidian의 기본 Mermaid 표시로 돌아갑니다.
+
+## 관련 플러그인
+
+[**Sub Page**](https://github.com/aStudyMachine/sub-page)는 Obsidian 노트에 계층 구조를 추가하는 별도 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page)
+
+## 문제 제보 및 기여
+
+[GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)에 Obsidian과 플러그인 버전, 재현 절차, 공유할 수 있는 최소한의 Mermaid 코드를 첨부해 주세요. 개발 및 검증 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+
+## 라이선스
+
+[MIT](LICENSE) © Clean Mermaid contributors
+
+포함된 Mermaid와 종속 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)에서 확인할 수 있습니다.

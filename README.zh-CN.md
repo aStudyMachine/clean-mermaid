@@ -1,6 +1,6 @@
 # Clean Mermaid
 
-[![English](https://img.shields.io/badge/lang-English-blue)](README.md) [![简体中文](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-red)](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净的卡片：白色画布、淡紫节点、
 充足留白与悬浮工具条 —— 支持 **ELK 布局**、自适应缩放、缩放与平移、展开查看、PNG/SVG 导出
@@ -24,7 +24,7 @@ Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净�
 - **4 个内置主题** —— Clean Light、Clean Dark、Neutral、GitHub Light；另支持以标准 Mermaid
   `themeVariables` JSON 编写的**自定义主题**，并带校验。
 - **明暗自适应** —— 跟随 Obsidian 外观自动切换，并在切换时即时重绘。
-- **界面语言** —— 卡片工具条、`⋯` 菜单、错误卡片、展开查看器与提示等全部文案跟随中文 / English，
+- **界面语言** —— 设置、卡片工具条、菜单、展开查看器和提示支持简体中文、英语、日语和韩语。
   选「自动」时跟随 Obsidian 的界面语言。
 - **单图指令** —— `%% cm:theme=... %%`、`%% cm:layout=dagre %%`、`%% cm:plain %%`。
 
@@ -124,7 +124,7 @@ flowchart LR
 
 | 分组 | 选项 |
 | --- | --- |
-| *（置顶，无分组标题）* | 插件界面语言（卡片工具条、`⋯` 菜单、错误卡片、展开查看器与提示）：自动跟随 Obsidian、中文或 English |
+| 语言（置顶） | 自动（跟随 Obsidian）、English、简体中文、日本語、한국어 |
 | 外观 | 浅色/深色主题、跟随 Obsidian 明暗、固定主题 |
 | 布局 | 布局引擎（ELK/Dagre）、ELK `mergeEdges`、ELK `nodePlacementStrategy`、自适应方式、最大放大倍率、最大高度 |
 | 交互 | Ctrl/Cmd + 滚轮缩放、拖拽平移、工具条显示方式、双击操作（展开查看 / 复位缩放 / 不响应） |

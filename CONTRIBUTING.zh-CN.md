@@ -62,12 +62,12 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 | `src/viewer.ts` | 展开查看器（铺满视口、可拖拽调整大小、自适应；缩放、平移、捏合、导出） |
 | `src/hints.ts` | 「双击展开」的一次性教学标记（localStorage），不属设置；另含纯函数 `shouldShowViewerHint` |
 | `src/export.ts` | PNG 栅格化、SVG 输出、剪贴板 |
-| `src/i18n.ts` | 语言检测（`auto` 跟随 Obsidian）与插件所有界面文案共用的中英取词 |
+| `src/i18n.ts` | 语言检测（`auto` 跟随 Obsidian）与英文、简体中文、日语、韩语文案的选择 |
 | `src/settings.ts` | 设置模型与设置面板（含自定义主题 JSON 编辑器与界面语言选项） |
 | `styles.css` | 全部样式，类名以 `cm-` 命名空间；明暗通过 `body.theme-dark` 区分 |
 | `tests/` | 纯逻辑模块的 vitest 单测（`directives.ts`、`diagram-layout.ts`、`decision-shape.ts`、`fit.ts`、`themes.ts`、`i18n.ts`、`hints.ts`、`serial-queue.ts`、`scripts/resolve-vault.mjs`） |
 | `tests/browser/` | 真实 mermaid 渲染的浏览器验证脚本（主题 × 布局产出、主题与缓存不变量），以及 README 对比图的捕获链路（`capture-*`、`native-config.ts`）—— 维护者本机的素材工具，不属于贡献流程 |
-| `images/` | README 对比图的 PNG，由上面那条链路生成。中英各一套：中文文档用文件名带 `-zh-` 的，英文文档用带 `-en-` 的；重跑 `npm run shots` 时**两语言必须一起跑**，否则两套图文案会与源码脱节 |
+| `images/` | README 对比图的 PNG，由上面那条链路生成。中文文档使用 `-zh-`，英文、日文和韩文文档使用 `-en-`。示例改动后，重跑 `npm run shots` 生成**两套图** |
 | `scripts/extract-obsidian-mermaid.mjs` | 从 Obsidian 的 asar 里取出它自带的 mermaid 构建，供 README 对比图的「原生」一侧使用 —— 维护者本机用，见 `AGENTS.md` |
 | `scripts/obsidian-asar.mjs` | 下面两个脚本共用的 asar 定位：默认取本机**实际运行**的那份，给到更旧的会拦下来（`--allow-stale` 放行） |
 | `scripts/deploy.mjs` | 一键部署：单测 → 构建 → 把三个产物拷进指定的一个或多个库（`--no-check` / `--restart`） |
@@ -78,7 +78,7 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 ## 实现约定
 
 - 所有 CSS 类名保持 `cm-` 命名空间，所有指令保持 `%% cm:... %%` 前缀。
-- 用户可见文案一律走 `plugin.t(英文, 中文)`（见 `src/i18n.ts`），卡片工具条、`⋯` 菜单、错误卡片、
+- 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)`，无插件实例的模块用 `pick(language, …)`（见 `src/i18n.ts`）。卡片工具条、`⋯` 菜单、错误卡片、
   展开查看器与提示里都不要留下硬编码标签。
 - 纯逻辑放到 `fit.ts` / `themes.ts` 这类模块里，保持可测试性。
 - 会被单测导入的模块不得在运行时 `import` `obsidian` 包：该包只有类型声明（`"main": ""`），离开
@@ -95,8 +95,8 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 - 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`feat: ...`、
   `fix: ...`、`docs: ...`、`refactor: ...`、`chore: ...`。
 - PR 保持聚焦，并在描述里说明**为什么**需要这个改动。
-- 行为、设置或指令发生变化时，需同时更新 `README.md` 与 `README.zh-CN.md`、
-  `CONTRIBUTING.md` 与 `CONTRIBUTING.zh-CN.md`，保持各语言版本内容一致。
+- 行为、设置或指令变更时，同步更新四份 README（`README.md`、`README.zh-CN.md`、`README.ja.md`、
+  `README.ko.md`）与两份贡献指南（`CONTRIBUTING.md`、`CONTRIBUTING.zh-CN.md`）。
 - 仅在发布 PR 里更新 `manifest.json` 与 `versions.json` 的版本号。
 - `CHANGELOG.md` 与 GitHub Release 说明面向普通用户，具体说明与用户相关的功能、修复、行为变化、
   兼容性及必要的使用方式。内部维护可以一句概括，不展开实现细节、重构、开发工具、CI / 部署流程、
@@ -150,8 +150,8 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
     三个主题下拉都回落到内置默认。
 11. 语法错误时显示错误卡片（含切换 Dagre 的建议），且不影响笔记其它内容。
 12. 禁用插件后恢复 Obsidian 自带的 Mermaid 渲染，无残留 DOM、无控制台报错。
-13. 语言设置：切换后卡片工具条、`⋯` 菜单、错误卡片、展开查看器与各类提示立即换成对应语言，
-    命令面板条目名称同样同步更新，无需重载插件。
+13. 语言设置：在英语、简体中文、日语、韩语之间切换，确认设置、卡片工具条、`⋯` 菜单、错误卡片、展开查看器、
+    提示与命令面板即时更新。确认「自动」跟随 Obsidian，Obsidian 使用未支持的语言时回退到英语。
 14. 判断节点：flowchart 的 `A{短标签}` 是贴着文字的菱形（宽大于高），文字完整落在菱形内，
     连边收口贴在菱形边上而不悬空，`classDef` 的填充与描边照常生效。*设置 → 渲染 → 判断节点形状*
     可在紧凑菱形与 mermaid 正方形之间切换，且已渲染的卡片会立即重绘；`%% cm:plain %%` 块不受该设置影响，

@@ -89,7 +89,7 @@ export class DiagramViewerModal extends Modal {
 		this.modalEl.addClass("cm-modal");
 		this.contentEl.empty();
 		this.contentEl.addClass("cm-modal-content");
-		this.titleEl.setText(this.plugin.t("Mermaid diagram", "Mermaid 图表"));
+		this.titleEl.setText(this.plugin.t("Mermaid diagram", "Mermaid 图表", "Mermaid の図", "Mermaid 다이어그램"));
 
 		this.buildToolbar();
 
@@ -154,11 +154,11 @@ export class DiagramViewerModal extends Modal {
 			return button;
 		};
 
-		addButton("minus", this.plugin.t("Zoom out", "缩小"), () => this.zoomBy(1 / 1.25));
+		addButton("minus", this.plugin.t("Zoom out", "缩小", "縮小", "축소"), () => this.zoomBy(1 / 1.25));
 
 		this.zoomLabelEl = toolbar.createSpan({ cls: "cm-modal-zoom-label", text: "100%" });
 
-		addButton("plus", this.plugin.t("Zoom in", "放大"), () => this.zoomBy(1.25));
+		addButton("plus", this.plugin.t("Zoom in", "放大", "拡大", "확대"), () => this.zoomBy(1.25));
 		// 自适应开关：点一下在开启 / 关闭之间切换，开启时立刻把图装进窗口。
 		this.fitButtonEl = addButton("maximize", this.autoFitLabel(), () => this.toggleAutoFit());
 		this.syncAutoFitButton();
@@ -170,13 +170,13 @@ export class DiagramViewerModal extends Modal {
 		spacer.setAttribute("aria-hidden", "true");
 
 		const language = this.plugin.language;
-		addButton("download", this.plugin.t("Download PNG", "下载 PNG"), () =>
+		addButton("download", this.plugin.t("Download PNG", "下载 PNG", "PNG をダウンロード", "PNG 다운로드"), () =>
 			void exportDiagramPng(this.bundle(), this.plugin.settings.pngScale, language),
 		);
-		addButton("file-code", this.plugin.t("Download SVG", "下载 SVG"), () =>
+		addButton("file-code", this.plugin.t("Download SVG", "下载 SVG", "SVG をダウンロード", "SVG 다운로드"), () =>
 			void exportDiagramSvg(this.bundle(), language),
 		);
-		addButton("x", this.plugin.t("Close", "关闭"), () => this.close());
+		addButton("x", this.plugin.t("Close", "关闭", "閉じる", "닫기"), () => this.close());
 	}
 
 	private bindInteractions(): void {
@@ -487,8 +487,8 @@ export class DiagramViewerModal extends Modal {
 	/** 自适应开关的两态文案；按钮只有图标，文案走 aria-label（Obsidian 按它渲染悬浮提示）。 */
 	private autoFitLabel(): string {
 		return this.autoFit
-			? this.plugin.t("Adaptive fit: on (click to turn off)", "自适应：已开启（点击关闭）")
-			: this.plugin.t("Adaptive fit: off (click to turn on)", "自适应：已关闭（点击开启）");
+			? this.plugin.t("Adaptive fit: on (click to turn off)", "自适应：已开启（点击关闭）", "自動調整：オン（クリックでオフ）", "자동 맞춤: 켜짐(클릭하여 끄기)")
+			: this.plugin.t("Adaptive fit: off (click to turn on)", "自适应：已关闭（点击开启）", "自動調整：オフ（クリックでオン）", "자동 맞춤: 꺼짐(클릭하여 켜기)");
 	}
 
 	/** 把按钮画成当前态：开启时高亮，关闭时与其它工具条按钮一致。 */

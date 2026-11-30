@@ -267,14 +267,14 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		// 设置刷新后也走同一处，避免标签与当前双击行为不一致（ADR 0002）。
 		this.syncViewerHint();
 
-		const moreLabel = plugin.t("More actions", "更多操作");
+		const moreLabel = plugin.t("More actions", "更多操作", "その他の操作", "추가 작업");
 		const menuButton = toolbar.createEl("button", { cls: "cm-btn" });
 		setTooltip(menuButton, moreLabel);
 		setIcon(menuButton, "more-horizontal");
 
 		// 悬浮提示只写动作名。**不要**再写 title —— Obsidian 的提示按 aria-label 渲染，
 		// 两个属性同时写着会弹出两个叠在一起的气泡。双击提示归左边的教学标签，不在这里重复。
-		const expandLabel = plugin.t("Expand diagram", "展开图表");
+		const expandLabel = plugin.t("Expand diagram", "展开图表", "図を拡大表示", "다이어그램 확대 보기");
 		const expandButton = toolbar.createEl("button", { cls: "cm-btn" });
 		setTooltip(expandButton, expandLabel);
 		setIcon(expandButton, "maximize-2");
@@ -292,20 +292,20 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 				void action();
 			});
 		};
-		addItem("image", plugin.t("Download PNG", "下载 PNG"), () => this.exportPng());
-		addItem("download", plugin.t("Download SVG", "下载 SVG"), () => this.exportSvg());
-		addItem("copy", plugin.t("Copy image", "复制图片"), () => this.copyImage());
-		addItem("code", plugin.t("Copy source", "复制源码"), () => this.copySource());
-		addItem("file-code", plugin.t("Show as source code", "显示为源代码"), () => {
+		addItem("image", plugin.t("Download PNG", "下载 PNG", "PNG をダウンロード", "PNG 다운로드"), () => this.exportPng());
+		addItem("download", plugin.t("Download SVG", "下载 SVG", "SVG をダウンロード", "SVG 다운로드"), () => this.exportSvg());
+		addItem("copy", plugin.t("Copy image", "复制图片", "画像をコピー", "이미지 복사"), () => this.copyImage());
+		addItem("code", plugin.t("Copy source", "复制源码", "ソースコードをコピー", "소스 코드 복사"), () => this.copySource());
+		addItem("file-code", plugin.t("Show as source code", "显示为源代码", "ソースコードを表示", "소스 코드로 표시"), () => {
 			if (!this.editSource?.()) {
 				this.showSource(stage, menuButton);
 			}
 		});
 		const identity = this.identity;
 		if (identity) {
-			addItem("workflow", plugin.t("Layout", "布局"), () => this.showLayoutMenu(identity, menuButton));
+			addItem("workflow", plugin.t("Layout", "布局", "レイアウト", "레이아웃"), () => this.showLayoutMenu(identity, menuButton));
 		}
-		addItem("rotate-ccw", plugin.t("Reset zoom", "复位缩放"), () => this.resetZoom());
+		addItem("rotate-ccw", plugin.t("Reset zoom", "复位缩放", "倍率をリセット", "배율 초기화"), () => this.resetZoom());
 
 		this.registerDomEvent(menuButton, "click", (event) => {
 			event.stopPropagation();
@@ -324,7 +324,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		});
 
 		const badge = stage.createDiv({ cls: "cm-zoom-badge cm-hidden" });
-		setTooltip(badge, plugin.t("Reset zoom", "复位缩放"));
+		setTooltip(badge, plugin.t("Reset zoom", "复位缩放", "倍率をリセット", "배율 초기화"));
 		this.registerDomEvent(badge, "click", (event) => {
 			event.stopPropagation();
 			this.closeMenu();
@@ -344,7 +344,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		});
 		const selected = plugin.getDiagramLayout(identity);
 		const choices: { label: string; layout?: LayoutEngine }[] = [
-			{ label: plugin.t("Follow default", "跟随默认") },
+			{ label: plugin.t("Follow default", "跟随默认", "既定の設定に従う", "기본 설정 따르기") },
 			{ label: "ELK", layout: "elk" },
 			{ label: "Dagre", layout: "dagre" },
 		];
@@ -355,7 +355,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 						await plugin.setDiagramLayout(identity, layout);
 					} catch (error) {
 						console.warn("[clean-mermaid] failed to save a diagram layout", error);
-						new Notice(plugin.t("Could not save the diagram layout.", "无法保存图表布局。"));
+						new Notice(plugin.t("Could not save the diagram layout.", "无法保存图表布局。", "図のレイアウトを保存できませんでした。", "다이어그램 레이아웃을 저장하지 못했습니다."));
 					}
 				});
 			});
@@ -370,7 +370,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		const view = createDiv({ cls: "cm-source-view" });
 		const back = view.createEl("button", {
 			cls: "cm-source-back",
-			text: this.plugin.t("Show as diagram", "显示为图表"),
+			text: this.plugin.t("Show as diagram", "显示为图表", "図に戻る", "다이어그램으로 돌아가기"),
 		});
 		view.createEl("pre").createEl("code", { text: this.source });
 		// 只读源码视图里的选区交给浏览器，避免鼠标按下时移动笔记光标。
@@ -414,7 +414,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		}
 		const hint = createDiv({
 			cls: "cm-toolbar-hint",
-			text: this.plugin.t("Double-click the diagram to expand", "双击图表也能展开"),
+			text: this.plugin.t("Double-click the diagram to expand", "双击图表也能展开", "ダブルクリックで図を拡大表示できます", "다이어그램을 두 번 클릭하여 확대 보기"),
 		});
 		toolbar.insertBefore(hint, toolbar.firstChild);
 	}
@@ -757,7 +757,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		const card = wrap.createDiv({ cls: "cm-card cm-error" });
 		card.createDiv({
 			cls: "cm-error-title",
-			text: this.plugin.t("Mermaid render failed", "Mermaid 渲染失败"),
+			text: this.plugin.t("Mermaid render failed", "Mermaid 渲染失败", "Mermaid の描画に失敗しました", "Mermaid 렌더링에 실패했습니다"),
 		});
 		card.createDiv({ cls: "cm-error-message", text: message });
 		card.createDiv({
@@ -765,10 +765,12 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			text: this.plugin.t(
 				"Tip: add %% cm:layout=dagre %% at the top of the block to fall back to the classic layout engine.",
 				"提示：在代码块开头加上 %% cm:layout=dagre %% 可回退到经典布局引擎。",
+				"ブロックの先頭に %% cm:layout=dagre %% を追加すると、従来のレイアウトエンジンに切り替えられます。",
+				"블록 맨 위에 %% cm:layout=dagre %%를 추가하면 기존 레이아웃 엔진으로 전환할 수 있습니다.",
 			),
 		});
 		const details = card.createEl("details", { cls: "cm-error-details" });
-		details.createEl("summary", { text: this.plugin.t("Show source", "查看源码") });
+		details.createEl("summary", { text: this.plugin.t("Show source", "查看源码", "ソースを確認", "소스 보기") });
 		details.createEl("pre", { text: code });
 
 		if (!this.plugin.warnedAboutRenderFailure) {
@@ -777,6 +779,8 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 				this.plugin.t(
 					"Clean Mermaid: a diagram failed to render — see the block for details.",
 					"Clean Mermaid：有图表渲染失败，详见该图表。",
+					"Clean Mermaid: 図を描画できませんでした。詳細は該当ブロックをご確認ください。",
+					"Clean Mermaid: 다이어그램을 렌더링하지 못했습니다. 자세한 내용은 해당 블록을 확인하세요.",
 				),
 			);
 		}

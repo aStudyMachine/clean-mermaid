@@ -1,6 +1,6 @@
 # Clean Mermaid
 
-[![English](https://img.shields.io/badge/lang-English-blue)](README.md) [![简体中文](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-red)](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 Clean Mermaid renders every ` ```mermaid ` block in Obsidian as a tidy card: white canvas, soft
 violet nodes, generous whitespace and a floating toolbar — with **ELK layout**, auto-fit, zoom &
@@ -29,8 +29,8 @@ pan, expanded view, PNG/SVG export and themable colours.
 - **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
   as plain Mermaid `themeVariables` JSON, with validation.
 - **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
-- **UI language** — the card toolbar, the `⋯` menu, the error card, the expanded viewer and every
-  notice follow 中文 / English, or Obsidian's own interface language when set to "Auto".
+- **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
+  menus, viewer and notices. "Auto" follows Obsidian's interface language.
 - **Per-diagram directives** — `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`.
 
 ## Clean Mermaid vs. Obsidian before Pele
@@ -134,7 +134,7 @@ the stock geometry; `%% cm:plain %%` blocks always use it.
 
 | Group | Options |
 | --- | --- |
-| *(no heading, at the top)* | Plugin interface language (card toolbar, `⋯` menu, error card, viewer, notices): follow Obsidian automatically, 中文 or English |
+| Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
 | Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
 | Layout | Layout engine (ELK/Dagre), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |

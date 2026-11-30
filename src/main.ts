@@ -2,7 +2,7 @@ import { getLanguage, MarkdownPostProcessorContext, Notice, Plugin, type TFile }
 import { CleanMermaidBlock } from "./block";
 import { findDiagramFence, indexDiagramFences, type DiagramIdentity } from "./diagram-layout";
 import { markViewerHintAnnounced, viewerHintAnnounced, viewerOpened } from "./hints";
-import { pick, resolveLanguage, type Language } from "./i18n";
+import { pick, resolveLanguage, type Language, type Translation } from "./i18n";
 import { createLivePreviewExtension } from "./livepreview";
 import { createSerialQueue } from "./serial-queue";
 import { repairThemeReferences } from "./themes";
@@ -122,7 +122,7 @@ export default class CleanMermaidPlugin extends Plugin {
 		this.commandsRegistered = true;
 		this.addCommand({
 			id: "redraw-diagrams",
-			name: this.t("Redraw all diagrams in the current view", "重新绘制当前视图中的所有图表"),
+			name: this.t("Redraw all diagrams in the current view", "重新绘制当前视图中的所有图表", "現在のビューの図をすべて再描画", "현재 보기의 다이어그램 모두 다시 그리기"),
 			callback: () => this.redrawAll(),
 		});
 	}
@@ -200,8 +200,8 @@ export default class CleanMermaidPlugin extends Plugin {
 	}
 
 	/** 当前语言下的用户可见文案。 */
-	t(english: string, chinese: string): string {
-		return pick(this.language, english, chinese);
+	t(...messages: Translation): string {
+		return pick(this.language, ...messages);
 	}
 
 	async loadSettings(): Promise<void> {
@@ -247,7 +247,12 @@ export default class CleanMermaidPlugin extends Plugin {
 		for (const block of this.blocks) {
 			void block.refresh(true);
 		}
-		new Notice(this.t("Clean Mermaid: diagrams redrawn", "Clean Mermaid：图表已重绘"));
+		new Notice(this.t(
+			"Clean Mermaid: diagrams redrawn",
+			"Clean Mermaid：图表已重绘",
+			"Clean Mermaid: 図を再描画しました",
+			"Clean Mermaid: 다이어그램을 다시 그렸습니다",
+		));
 	}
 
 	/**
@@ -267,6 +272,8 @@ export default class CleanMermaidPlugin extends Plugin {
 			this.t(
 				"Clean Mermaid: double-click a diagram to open it expanded.",
 				"Clean Mermaid：双击图表即可展开查看。",
+				"Clean Mermaid: 図をダブルクリックすると拡大表示できます。",
+				"Clean Mermaid: 다이어그램을 두 번 클릭하면 확대 보기로 열립니다.",
 			),
 		);
 	}
@@ -288,6 +295,8 @@ export default class CleanMermaidPlugin extends Plugin {
 			this.t(
 				"Clean Mermaid: another plugin appears to render mermaid blocks as well. Enable only one of them for predictable results.",
 				"Clean Mermaid：检测到其它插件也在渲染 mermaid 代码块，只启用其中一个才能保证效果一致。",
+				"Clean Mermaid: Mermaid ブロックを描画する別のプラグインが見つかりました。表示を安定させるには、どちらか一方を有効にしてください。",
+				"Clean Mermaid: Mermaid 블록을 렌더링하는 다른 플러그인이 감지되었습니다. 일관된 표시를 위해 둘 중 하나만 켜세요.",
 			),
 		);
 	}

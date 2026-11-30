@@ -24,7 +24,13 @@ function loadImage(url: string, language: Language): Promise<HTMLImageElement> {
 		const image = new Image();
 		image.onload = () => resolve(image);
 		image.onerror = () =>
-			reject(new Error(pick(language, "Failed to decode the diagram image", "图表图片解码失败")));
+			reject(new Error(pick(
+				language,
+				"Failed to decode the diagram image",
+				"图表图片解码失败",
+				"図の画像をデコードできませんでした",
+				"다이어그램 이미지를 디코딩하지 못했습니다",
+			)));
 		image.src = url;
 	});
 }
@@ -44,7 +50,13 @@ export async function svgToPngBlob(svg: string, options: PngExportOptions): Prom
 	const context = canvas.getContext("2d");
 	if (!context) {
 		throw new Error(
-			pick(options.language, "Canvas 2D context is not available", "无法创建 Canvas 2D 上下文"),
+			pick(
+				options.language,
+				"Canvas 2D context is not available",
+				"无法创建 Canvas 2D 上下文",
+				"Canvas 2D コンテキストを取得できませんでした",
+				"Canvas 2D 컨텍스트를 가져오지 못했습니다",
+			),
 		);
 	}
 	if (options.background) {
@@ -59,7 +71,7 @@ export async function svgToPngBlob(svg: string, options: PngExportOptions): Prom
 				blob
 					? resolve(blob)
 					: reject(
-							new Error(pick(options.language, "Failed to encode the PNG", "PNG 编码失败")),
+							new Error(pick(options.language, "Failed to encode the PNG", "PNG 编码失败", "PNG をエンコードできませんでした", "PNG를 인코딩하지 못했습니다")),
 						),
 			"image/png",
 		);
@@ -126,6 +138,8 @@ export async function exportDiagramPng(
 				language,
 				`Clean Mermaid: PNG export failed — ${errorMessage(error)}`,
 				`Clean Mermaid：PNG 导出失败 — ${errorMessage(error)}`,
+				`Clean Mermaid: PNG をエクスポートできませんでした — ${errorMessage(error)}`,
+				`Clean Mermaid: PNG를 내보내지 못했습니다 — ${errorMessage(error)}`,
 			),
 		);
 	}
@@ -144,6 +158,8 @@ export async function exportDiagramSvg(bundle: ExportBundle, language: Language)
 				language,
 				`Clean Mermaid: SVG export failed — ${errorMessage(error)}`,
 				`Clean Mermaid：SVG 导出失败 — ${errorMessage(error)}`,
+				`Clean Mermaid: SVG をエクスポートできませんでした — ${errorMessage(error)}`,
+				`Clean Mermaid: SVG를 내보내지 못했습니다 — ${errorMessage(error)}`,
 			),
 		);
 	}
@@ -164,7 +180,13 @@ export async function copyDiagramPng(
 		});
 		await copyPngBlob(blob);
 		new Notice(
-			pick(language, "Clean Mermaid: image copied to clipboard", "Clean Mermaid：图片已复制到剪贴板"),
+			pick(
+				language,
+				"Clean Mermaid: image copied to clipboard",
+				"Clean Mermaid：图片已复制到剪贴板",
+				"Clean Mermaid: 画像をクリップボードにコピーしました",
+				"Clean Mermaid: 이미지를 클립보드에 복사했습니다",
+			),
 		);
 	} catch (error) {
 		console.error("[clean-mermaid] copying the image failed", error);
@@ -177,6 +199,8 @@ export async function copyDiagramPng(
 					language,
 					"Clean Mermaid: could not copy the image, copied the SVG source instead",
 					"Clean Mermaid：无法复制图片，已改为复制 SVG 源码",
+					"Clean Mermaid: 画像をコピーできなかったため、SVG ソースをコピーしました",
+					"Clean Mermaid: 이미지를 복사할 수 없어 SVG 소스를 복사했습니다",
 				),
 			);
 		} catch (fallbackError) {
@@ -186,6 +210,8 @@ export async function copyDiagramPng(
 					language,
 					`Clean Mermaid: could not copy the diagram — ${errorMessage(fallbackError)}`,
 					`Clean Mermaid：无法复制图表 — ${errorMessage(fallbackError)}`,
+					`Clean Mermaid: 図をコピーできませんでした — ${errorMessage(fallbackError)}`,
+					`Clean Mermaid: 다이어그램을 복사하지 못했습니다 — ${errorMessage(fallbackError)}`,
 				),
 			);
 		}
@@ -196,12 +222,24 @@ export async function copyDiagramSource(bundle: ExportBundle, language: Language
 	try {
 		await copyText(bundle.source);
 		new Notice(
-			pick(language, "Clean Mermaid: diagram source copied", "Clean Mermaid：图表源码已复制"),
+			pick(
+				language,
+				"Clean Mermaid: diagram source copied",
+				"Clean Mermaid：图表源码已复制",
+				"Clean Mermaid: 図のソースコードをコピーしました",
+				"Clean Mermaid: 다이어그램 소스 코드를 복사했습니다",
+			),
 		);
 	} catch (error) {
 		console.error("[clean-mermaid] copying the source failed", error);
 		new Notice(
-			pick(language, "Clean Mermaid: could not access the clipboard", "Clean Mermaid：无法访问剪贴板"),
+			pick(
+				language,
+				"Clean Mermaid: could not access the clipboard",
+				"Clean Mermaid：无法访问剪贴板",
+				"Clean Mermaid: クリップボードにアクセスできませんでした",
+				"Clean Mermaid: 클립보드에 접근하지 못했습니다",
+			),
 		);
 	}
 }
