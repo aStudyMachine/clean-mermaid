@@ -157,10 +157,13 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
    to *Transparent* does drop the exporter's backdrop, but **the expanded viewer's canvas still paints
    the theme colour** (preview and export no longer share one setting). Opening another card's `⋯`
    closes the first menu; clicking anywhere else, or the same button again, closes it.
-   In Reading view and Live Preview, zoom a diagram by hand and choose *Show as source code*.
+   In Reading view, zoom a diagram by hand and choose *Show as source code*.
    Check that only that card changes, the original indentation and directives are visible, and long
    lines scroll within the card. Select and copy the text without opening the editor, then choose
    *Show as diagram* and verify that the previous zoom is restored.
+   In Live Preview, choose *Show as source code* on the second of two diagrams. Verify that the
+   cursor enters the second Mermaid block in the original editor. Change a label, verify that the
+   native undo works, and move the cursor outside the block to check that the diagram returns.
    Choose *Layout → Dagre* for one diagram and check that its other open view updates. A second
    diagram with identical code must keep its own layout. Reload the plugin and check that the choice
    persists, then choose *Follow default* to restore the directive or global layout. The note must

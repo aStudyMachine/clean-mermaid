@@ -99,7 +99,7 @@ flowchart TD
 | Close the expanded view | `Esc`, or double-click anywhere inside the viewer |
 | Reset to auto-fit | `Reset zoom` in the `⋯` menu, or click the zoom badge in the corner (the gesture can be given back to double-click in the settings) |
 | Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, show as source code, layout, reset |
-| Show as source code | Switches this card to selectable Mermaid code in Reading view or Live Preview. Click **Show as diagram** to switch back. |
+| Show as source code | In Live Preview, edit the Mermaid block in place. Move the cursor outside the block to see the diagram again. In Reading view, select or copy the source and click **Show as diagram** to return. |
 | Layout | Choose **ELK** or **Dagre** for this diagram. The choice is saved in plugin settings, leaving the note untouched. **Follow default** restores the diagram's `cm:layout` directive or the global layout. |
 
 The **Layout** menu is available on fenced Mermaid blocks in notes when their source location can be

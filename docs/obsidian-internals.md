@@ -42,6 +42,9 @@
 - **源码从编辑器状态取**：编辑视图里官方的 `<code>` 元素已被 detach，拿不到文本；`livepreview.ts` 用
   `view.posAtDOM(widget)` 定位，向上找 ```` ```mermaid ```` 围栏、向下找闭合围栏，再从文档里切片取源码，
   并对偏移做边界校验；取不到就放弃接管（保持官方渲染，安全降级）。
+- **编辑源码只需移动选区**：Obsidian 1.15.1 实测，CodeMirror 的选区进入 Mermaid 围栏后，
+  实时预览会展开原代码块，选区移出后恢复渲染。`livepreview.ts` 在菜单触发时重新定位当前部件，
+  只派发光标位置和滚动请求。编辑、自动保存和撤销由原编辑器负责。
 - **信任门按宿主版本判断**：Obsidian 1.14.x 渲染前会检查库级键 `mermaid-vault-trust`，未信任时
   显示 `div.mermaid-wrapper.is-guarded` 和「允许」按钮。实时预览等信任键为 `true` 且提示消失后接管。
   [Obsidian 1.15](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/) 改用 Pele 后移除了信任提示，

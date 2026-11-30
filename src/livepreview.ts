@@ -147,7 +147,7 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 
 				const host = widget.createDiv({ cls: HOST_CLASS });
 
-				const block = new CleanMermaidBlock(host, source, identity, plugin);
+				const block = new CleanMermaidBlock(host, source, identity, plugin, () => this.editSource(widget));
 				this.managed.set(widget, { source, block });
 				block.load();
 				this.hideCoreOutput(widget);
@@ -204,6 +204,23 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 					console.warn("[clean-mermaid] failed to unload a live preview diagram", error);
 				}
 				widget.querySelector(`:scope > .${HOST_CLASS}`)?.remove();
+			}
+
+			private editSource(widget: HTMLElement): boolean {
+				const { state } = this.view;
+				if (state.readOnly || !state.facet(EditorView.editable) || !this.view.dom.contains(widget)) {
+					return false;
+				}
+				// 部件会被复用，点击时重新确认围栏的位置，再交给 Obsidian 的实时预览展开源码。
+				const located = this.findSource(widget);
+				if (!located || located.source !== this.managed.get(widget)?.source) {
+					return false;
+				}
+				const firstSourceLine = state.doc.line(located.openingLine + 2);
+				const anchor = firstSourceLine.from + (firstSourceLine.text.match(/^\s*/)?.[0].length ?? 0);
+				this.view.dispatch({ selection: { anchor }, scrollIntoView: true });
+				this.view.focus();
+				return true;
 			}
 
 			/** 直接从编辑器状态读出包含这个部件的围栏块源码。 */

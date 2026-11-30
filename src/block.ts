@@ -66,6 +66,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		source: string,
 		readonly identity: DiagramIdentity | undefined,
 		plugin: CleanMermaidPlugin,
+		private readonly editSource?: () => boolean,
 	) {
 		super(containerEl);
 		this.source = source;
@@ -295,7 +296,11 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		addItem("download", plugin.t("Download SVG", "下载 SVG"), () => this.exportSvg());
 		addItem("copy", plugin.t("Copy image", "复制图片"), () => this.copyImage());
 		addItem("code", plugin.t("Copy source", "复制源码"), () => this.copySource());
-		addItem("file-code", plugin.t("Show as source code", "显示为源代码"), () => this.showSource(stage, menuButton));
+		addItem("file-code", plugin.t("Show as source code", "显示为源代码"), () => {
+			if (!this.editSource?.()) {
+				this.showSource(stage, menuButton);
+			}
+		});
 		const identity = this.identity;
 		if (identity) {
 			addItem("workflow", plugin.t("Layout", "布局"), () => this.showLayoutMenu(identity, menuButton));
@@ -368,7 +373,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			text: this.plugin.t("Show as diagram", "显示为图表"),
 		});
 		view.createEl("pre").createEl("code", { text: this.source });
-		// 实时预览中保留浏览器的文本选区，避免鼠标按下时 CodeMirror 打开围栏编辑。
+		// 只读源码视图里的选区交给浏览器，避免鼠标按下时移动笔记光标。
 		view.addEventListener("mousedown", (event) => event.stopPropagation());
 		back.addEventListener("click", (event) => {
 			event.stopPropagation();
