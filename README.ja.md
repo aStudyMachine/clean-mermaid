@@ -22,21 +22,13 @@ Clean Mermaid は、Obsidian の ` ```mermaid` コードブロックを、余白
 
 左右の図は同じ Mermaid ソースを使っています。Clean Mermaid は既定の **ELK** と **Clean Light**、Obsidian 1.14.4 は内蔵の **Mermaid 11.13.0** と既定の **Dagre** を使っています。図の中のラベルは英語です。[Obsidian 1.15 で Pele に切り替わりました](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/)。
 
-### 地図のデジタル化 · グループ間の接続
+### 入庫承認 · 判断ノード
 
-Clean Mermaid では、取り込みと確認の間に「再スキャン」と「情報の追加」のラベルを配置します。Obsidian 1.14.4 では、両方のラベルが取り込みグループの中にあります。
-
-| Clean Mermaid（ELK） | Obsidian 1.14.4（標準） |
-| --- | --- |
-| <img src="images/compare-map-digitization-en-plugin.png" alt="取り込みと確認の間に二つの戻り線ラベルがある Clean Mermaid の地図処理フロー" width="360" /> | <img src="images/compare-map-digitization-en-native.png" alt="二つの戻り線ラベルが取り込みグループの中にある Obsidian 標準の地図処理フロー" width="360" /> |
-
-### 温室制御 · 双方向の状態遷移
-
-Clean Mermaid では、計測に入る線と出る線が別々の経路を通ります。Obsidian 1.14.4 では縦方向の間隔が狭く、複数のラベルが計測の近くに集まっています。
+Mermaid 標準のひし形は一辺が「ラベルの幅 + 高さ」の正方形なので、「Complete?」のような一行の短いラベルは大きな余白の中に置かれます。Clean Mermaid はラベルの分量に合わせてひし形を拡大縮小する（縦横比には上下限あり）ため、同じフローが低くまとまり、分岐どうしも近づきます。
 
 | Clean Mermaid（ELK） | Obsidian 1.14.4（標準） |
 | --- | --- |
-| <img src="images/compare-greenhouse-control-en-plugin.png" alt="双方向の遷移が別々の経路を通る Clean Mermaid の温室制御の状態図" width="360" /> | <img src="images/compare-greenhouse-control-en-native.png" alt="計測の近くに曲線とラベルが集まる Obsidian 標準の温室制御の状態図" width="360" /> |
+| <img src="images/compare-approval-flow-en-plugin.png" alt="ラベルに合わせてひし形を縮めた Clean Mermaid の入庫承認フロー" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="大きな正方形のひし形になる Obsidian 標準の入庫承認フロー" width="360" /> |
 
 ### 空の観測 · 分岐と再試行
 

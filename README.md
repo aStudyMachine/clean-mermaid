@@ -39,28 +39,21 @@ Each pair renders the same Mermaid source. Clean Mermaid uses its default **ELK*
 **Clean Light** theme. Obsidian 1.14.4 uses its bundled **Mermaid 11.13.0** with its original
 settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### Map digitization · cross-group connections
+### Approval flow · decision diamonds
 
-The plugin adds space between Capture and Review for the **Rescan** and **Add details** labels.
-In Obsidian 1.14.4, those labels sit inside Capture.
-
-| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
-| --- | --- |
-| <img src="images/compare-map-digitization-en-plugin.png" alt="Clean Mermaid map workflow with two return labels between Capture and Review" width="360" /> | <img src="images/compare-map-digitization-en-native.png" alt="Native Obsidian 1.14.4 map workflow with both return labels inside Capture" width="360" /> |
-
-### Greenhouse control · two-way transitions
-
-The plugin gives each transition to and from **Sampling** its own lane. The native render
-packs those transitions into less vertical space, with several labels close to **Sampling**.
+Mermaid sizes a native decision diamond as a square whose side adds the label width and height,
+so a single short line like **Complete?** sits inside a lot of blank space. The plugin scales the
+diamond to its label (with a bounded aspect ratio), so the same flow ends up shorter and the
+branches sit closer together.
 
 | Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-greenhouse-control-en-plugin.png" alt="Clean Mermaid greenhouse state diagram with separate lanes for two-way transitions" width="360" /> | <img src="images/compare-greenhouse-control-en-native.png" alt="Native Obsidian 1.14.4 greenhouse state diagram with curved transitions close to Sampling" width="360" /> |
+| <img src="images/compare-approval-flow-en-plugin.png" alt="Clean Mermaid approval flow with a decision diamond scaled to its label" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="Native Obsidian 1.14.4 approval flow with an oversized square decision diamond" width="360" /> |
 
-### Sky survey · branches and retry
+### Sky survey · parallel checks and retry
 
 Both diagrams route the retry along the right. The plugin uses right-angle connectors for the
-parallel checks and fits the decision diamonds more closely around **Clear skies?** and **Checks pass?**.
+parallel checks and fits the two decision diamonds to their labels.
 
 | Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |

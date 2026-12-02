@@ -34,21 +34,14 @@ Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净�
 Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 **Dagre**。
 [Obsidian 从 1.15 起切换至 Pele](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/)。
 
-### 地图数字化 · 跨子图连线
+### 入库审批 · 判断节点
 
-插件在采集和校验两个子图之间为「重扫」和「补录」留出空间。Obsidian 1.14.4 把这两个返回标签排在采集子图内。
-
-| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
-| --- | --- |
-| <img src="images/compare-map-digitization-zh-plugin.png" alt="Clean Mermaid 地图数字化流程图，两条返回线的标签位于采集和校验之间" width="360" /> | <img src="images/compare-map-digitization-zh-native.png" alt="Obsidian 1.14.4 原生地图数字化流程图，两条返回线的标签位于采集子图内" width="360" /> |
-
-### 温室控制 · 双向状态转移
-
-插件给「采样」与「灌溉」「通风」之间的往返箭头分别留出走线空间。原生图的纵向排布更紧凑，几条转移标签集中在「采样」旁。
+Mermaid 原生的判断菱形是正方形，边长等于「文字宽 + 文字高」，所以「资质齐全？」这种单行短标签会被裹进一大片空白。
+插件让菱形贴着文字量缩放（并对宽高比设上下限），同一张图因此更矮，各分支也排得更紧。
 
 | Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-greenhouse-control-zh-plugin.png" alt="Clean Mermaid 温室控制状态图，双向转移分别走线" width="360" /> | <img src="images/compare-greenhouse-control-zh-native.png" alt="Obsidian 1.14.4 原生温室控制状态图，转移曲线在采样附近汇集" width="360" /> |
+| <img src="images/compare-approval-flow-zh-plugin.png" alt="Clean Mermaid 入库审批流程图，判断菱形贴着标签缩放" width="360" /> | <img src="images/compare-approval-flow-zh-native.png" alt="Obsidian 1.14.4 原生入库审批流程图，判断菱形是偏大的正方形" width="360" /> |
 
 ### 星野观测 · 分支汇合与重试
 

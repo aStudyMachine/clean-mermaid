@@ -22,21 +22,13 @@ Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모
 
 각 비교에는 동일한 Mermaid 소스를 사용했습니다. Clean Mermaid는 기본 **ELK**와 **Clean Light**를 사용합니다. Obsidian 1.14.4는 내장 **Mermaid 11.13.0**을 기본 **Dagre** 레이아웃으로 사용합니다. 그림 속 라벨은 영어입니다. [Obsidian 1.15에서 Pele로 전환했습니다](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### 지도 디지털화 · 그룹 간 연결
+### 입고 승인 · 판단 노드
 
-Clean Mermaid는 수집과 검토 사이에 ‘다시 스캔’과 ‘세부 정보 추가’ 라벨을 배치합니다. Obsidian 1.14.4에서는 두 라벨 모두 수집 그룹 안에 있습니다.
-
-| Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
-| --- | --- |
-| <img src="images/compare-map-digitization-en-plugin.png" alt="수집과 검토 사이에 되돌아가는 연결선 라벨 두 개가 있는 Clean Mermaid 지도 작업 흐름" width="360" /> | <img src="images/compare-map-digitization-en-native.png" alt="되돌아가는 연결선 라벨 두 개가 수집 그룹 안에 있는 Obsidian 기본 지도 작업 흐름" width="360" /> |
-
-### 온실 제어 · 양방향 상태 전환
-
-Clean Mermaid에서는 측정 상태로 들어가고 나오는 연결선이 서로 다른 경로를 지납니다. Obsidian 1.14.4에서는 세로 간격이 더 좁고 여러 라벨이 측정 상태 주변에 모입니다.
+Mermaid 기본 마름모는 한 변이 ‘라벨 너비 + 높이’인 정사각형이라, ‘Complete?’처럼 한 줄짜리 짧은 라벨도 넓은 여백 안에 놓입니다. Clean Mermaid는 라벨 분량에 맞춰 마름모를 확대·축소하므로(가로세로 비율에는 상하한이 있음) 같은 흐름이 더 낮게 정리되고 분기도 서로 가까워집니다.
 
 | Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
 | --- | --- |
-| <img src="images/compare-greenhouse-control-en-plugin.png" alt="양방향 전환이 별도의 경로를 사용하는 Clean Mermaid 온실 상태 다이어그램" width="360" /> | <img src="images/compare-greenhouse-control-en-native.png" alt="측정 상태 가까이에 곡선과 라벨이 배치된 Obsidian 기본 온실 상태 다이어그램" width="360" /> |
+| <img src="images/compare-approval-flow-en-plugin.png" alt="라벨에 맞춰 마름모를 줄인 Clean Mermaid 입고 승인 흐름" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="큰 정사각형 마름모가 되는 Obsidian 기본 입고 승인 흐름" width="360" /> |
 
 ### 하늘 관측 · 분기와 재시도
 

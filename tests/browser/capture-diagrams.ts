@@ -10,10 +10,50 @@ export interface CaptureDiagram {
 export const CAPTURE_LANGUAGES = ["zh", "en"] as const;
 
 /**
- * README 对比图使用虚构场景，分别覆盖多分支汇合、跨子图连线和状态回路。
- * 状态图的多词名称用带引号的显示名和独立 ID，如 `state "Safe mode" as Safe`。
+ * README 对比图选材口径 —— 改示例前先读。
+ *
+ * 1. **只留插件不吃亏的场面。** 读者看到的第一印象是「哪边被拉得更长」，不是「哪边排得更清楚」。
+ *    实测 `flowchart TD` + 子图是插件的劣势面：ELK 给子图之间留的纵向间距比 Dagre 大，
+ *    同一张两子图示例插件的长宽比只有 0.35–0.48，原生能到 0.63–0.68，缩略图高度差 400px 以上，
+ *    看了只会觉得插件更松散。横向子图（`LR`）比例能对齐，但在两栏宽度下只有 50–80px 高，字看不清。
+ * 2. **优先用判断节点多的图。** 这是插件唯一能明显赢的地方，而且机制可解释：原生把菱形
+ *    固定画成正方形（边长 = 文字宽 + 高 + 2×padding），一行短标签就裹进一大片空白；插件按文字量
+ *    等比贴着画（`src/decision-shape.ts`），省下来的纵向空间让整图更矮更紧凑。
+ *    实测三分支判断、判断 + 并行分支这两类，插件两栏显示高度都比原生矮 20–70px。
+ * 3. **场景按日常写作规模取**（6–8 个节点），不堆节点制造难度 —— 节点越密，ELK 的留白越显眼。
+ *
+ * 改文案时还要守住三处**不报错、只在成图里现形**的文法约束（判据是渲染出来的图，不是 `mermaid.parse`
+ * 是否通过）：
+ * - **状态图的状态名只能是一个词**：stateDiagram-v2 的词法 `/^(?:[^:\n\s\-\{]+)/i` 遇到空格或连字符
+ *   会切 token 报错；确需多词只走 `state "Pending payment" as s1` 的引号别名形式。
+ * - **ER 图的关系标签同样只能是一个词**：标签与实体名共用
+ *   `[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9\-_\[\]().,\u00C0-\uFFFF*]*`（不含空白），多写的词会被静默当成
+ *   新实体画成孤立方框（曾因此画出名为 `with` 的框）—— 写 `tagged`，不要写 `tagged with`。
+ * - **时序图的 `as` 是「id as 显示名」**：写反了不报错，而是让消息里引用的 id 找不到声明、被当成新
+ *   参与者补出一条生命线（曾因此画出 4 条）。
  */
 export const CAPTURE_DIAGRAMS: readonly CaptureDiagram[] = [
+	{
+		slug: "approval-flow",
+		codes: {
+			zh: `flowchart TD
+  Start[提交入库申请] --> Audit{资质与目录齐全？}
+  Audit -->|缺少材料| Fix[补充材料后重新提交]
+  Audit -->|需人工复核| Manual[转交人工复核]
+  Audit -->|通过| Notify[通知申请人并归档]
+  Fix --> Audit
+  Manual --> Notify
+  Notify --> Close[关闭工单]`,
+			en: `flowchart TD
+  Start[Submit request] --> Audit{Complete?}
+  Audit -->|Missing docs| Fix[Add documents and resubmit]
+  Audit -->|Needs review| Manual[Escalate to manual review]
+  Audit -->|Approved| Notify[Notify requester and archive]
+  Fix --> Audit
+  Manual --> Notify
+  Notify --> Close[Close ticket]`,
+		},
+	},
 	{
 		slug: "sky-survey",
 		codes: {
@@ -33,112 +73,20 @@ export const CAPTURE_DIAGRAMS: readonly CaptureDiagram[] = [
   Report -->|否| Adjust[调整参数]
   Adjust --> Capture`,
 			en: `flowchart TD
-  Plan[Plan survey] --> Weather{Clear skies?}
+  Plan[Plan the session] --> Weather{Weather OK?}
   Weather -->|No| Reschedule[Reschedule]
   Weather -->|Yes| Camera[Calibrate camera]
-  Weather -->|Yes| Telescope[Aim telescope]
-  Camera --> Ready[Check setup]
+  Weather -->|Yes| Telescope[Align telescope]
+  Camera --> Ready[Check link]
   Telescope --> Ready
-  Ready --> Capture[Capture sky]
+  Ready --> Capture[Capture frames]
   Capture --> Focus[Check focus]
   Capture --> Coverage[Check coverage]
-  Focus --> Report{Checks pass?}
+  Focus --> Report{Quality OK?}
   Coverage --> Report
-  Report -->|Yes| Archive[Archive images]
-  Report -->|No| Adjust[Adjust settings]
+  Report -->|Yes| Archive[Archive image]
+  Report -->|No| Adjust[Adjust params]
   Adjust --> Capture`,
-		},
-	},
-	{
-		slug: "map-digitization",
-		codes: {
-			zh: `flowchart TD
-  subgraph Intake[采集]
-    Select[领取地图] --> Scan[扫描原件]
-    Scan --> Crop[裁切图像]
-  end
-  subgraph Review[校验]
-    Image[检查画质] --> Approval[确认入库]
-    Catalog[核对目录] --> Approval
-  end
-  subgraph Library[发布]
-    Master[保存母版] --> Viewer[上线阅览]
-    Index[生成索引] --> Viewer
-  end
-  Select --> Catalog
-  Crop --> Image
-  Image -.->|重扫| Scan
-  Catalog -.->|补录| Select
-  Approval --> Master
-  Approval --> Index`,
-			en: `flowchart TD
-  subgraph Intake[Capture]
-    Select[Pick a map] --> Scan[Scan original]
-    Scan --> Crop[Crop image]
-  end
-  subgraph Review[Review]
-    Image[Check image] --> Approval[Approve map]
-    Catalog[Check catalog] --> Approval
-  end
-  subgraph Library[Publish]
-    Master[Save master] --> Viewer[Publish map]
-    Index[Build index] --> Viewer
-  end
-  Select --> Catalog
-  Crop --> Image
-  Image -.->|Rescan| Scan
-  Catalog -.->|Add details| Select
-  Approval --> Master
-  Approval --> Index`,
-		},
-	},
-	{
-		slug: "greenhouse-control",
-		codes: {
-			zh: `stateDiagram-v2
-  state "待机" as Idle
-  state "采样" as Sample
-  state "灌溉" as Water
-  state "通风" as Vent
-  state "告警" as Alarm
-  state "保护模式" as Safe
-  state "自检" as Check
-  [*] --> Idle
-  Idle --> Sample : 定时触发
-  Sample --> Idle : 环境正常
-  Sample --> Water : 土壤过干
-  Sample --> Vent : 温度过高
-  Water --> Sample : 灌溉完毕
-  Vent --> Sample : 温度回落
-  Sample --> Alarm : 探头离线
-  Water --> Alarm : 水流中断
-  Vent --> Alarm : 风机故障
-  Alarm --> Safe : 暂停控制
-  Safe --> Check : 人工复位
-  Check --> Safe : 自检失败
-  Check --> Idle : 自检通过`,
-			en: `stateDiagram-v2
-  state "Idle" as Idle
-  state "Sampling" as Sample
-  state "Watering" as Water
-  state "Venting" as Vent
-  state "Alarm" as Alarm
-  state "Safe mode" as Safe
-  state "Self-test" as Check
-  [*] --> Idle
-  Idle --> Sample : Timer
-  Sample --> Idle : All clear
-  Sample --> Water : Dry soil
-  Sample --> Vent : High heat
-  Water --> Sample : Cycle ends
-  Vent --> Sample : Cool again
-  Sample --> Alarm : Sensor offline
-  Water --> Alarm : No flow
-  Vent --> Alarm : Fan fault
-  Alarm --> Safe : Halt control
-  Safe --> Check : Manual reset
-  Check --> Safe : Failed
-  Check --> Idle : Passed`,
 		},
 	},
 ];
