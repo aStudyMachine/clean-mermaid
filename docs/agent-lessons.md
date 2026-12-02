@@ -356,6 +356,19 @@ SVG 字节数每轮都不同，应来自 SVG 里自动生成的 id）。而该�
 逐项核对（agent 可用浏览器自动化读取，不必人工）；新增渲染路径的用例同时往 `#out` 追加可视化
 图例留作截图比对——katex 数学用例即此做法，换 katex 版本前后靠它目检。
 
+### 改 `globalThis` 前先看单测把替身挂在哪个对象上
+
+**教训**：0.2.0 复审判 `src/i18n.ts` 用了 `globalThis.navigator`（规则要求用 `window` / `activeWindow`
+才能兼容 popout 窗口）。把读取改成 `window.navigator` 后 `npm test` 仍 93 项全绿 —— 因为
+`tests/i18n.test.ts` 替身的是 `globalThis.navigator`，而运行时代码已经不看它了。这时测试通过
+**不代表行为还对**：`window.navigator` 在 node 下不存在，走不到替身，四条「回落到浏览器语言」的
+用例会静默退化成「永远返回 en」。改完才发现，是因为核对了 diff 里两侧的对象。
+
+**对策**：运行时读哪个对象，替身就挂在哪个对象上，两者必须同批改。node 环境没有 `window`，
+`src/i18n.ts` 的写法是 `typeof window === "undefined" ? "" : window.navigator?.language` ——
+新增任何浏览器 API 回落都照此兜底。复审偏好 `window` / `activeWindow` 而非 `globalThis`，
+后者取的是主窗口，popout 里会拿错。
+
 ### 纯重构的等价性靠 worktree 双构建 + 归一化哈希，不靠肉眼
 
 **教训**：把渲染层抽成接口这种「应该一行行为不变」的改动，`npm test` 只能证明纯模块没坏，
