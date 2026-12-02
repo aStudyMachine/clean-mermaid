@@ -4,7 +4,7 @@ Obsidian 插件：接管 vault 内所有 ` ```mermaid ` 代码块，渲染为卡
 ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG 导出、主题与单图指令）。
 
 文档地图（改动前先读对应那份，避免重复劳动）：
-[README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) 特性与用法 ·
+[README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) / [README.ja.md](README.ja.md) / [README.ko.md](README.ko.md) 特性与用法 ·
 [CONTRIBUTING.md](CONTRIBUTING.md) 环境、目录结构、实现约定、手动验收清单 ·
 [GLOSSARY.md](GLOSSARY.md) 卡片 / 画布 / 展开查看 / plain 块等术语的唯一口径（含「不要用哪个词」） ·
 [docs/adr/](docs/adr/) 难反转、后来者会问「为什么这么干」的决策记录 ·
@@ -66,7 +66,7 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
 - 仓库保持无本机路径、无 vault 名、无个人信息；部署脚本只从 `VAULT` 环境变量或命令行参数取路径。
 - 本机路径与版本记在 `.local/.env`（键值对 + `#` 注释；`.local` 整目录被 gitignore 的 `*.local` 覆盖，模板见 `env.example`）；需要 vault 路径、Obsidian 版本或 gh 落点时读它，不要问也不要猜。
 - 审查报告与发版计划/发布说明草稿放 `.agents/plan/`，跨 agent 交接单放 `.agents/handoff/`；这两处与 `.local/` 一样不跟踪（`.agents/*` 忽略，只放开 `.agents/skills/`），提交只含代码、测试与正式文档。
-- 双语文档保持同步：`README.md` ↔ `README.zh-CN.md`、`CONTRIBUTING.md` ↔ `CONTRIBUTING.zh-CN.md`。
+- 四语 README 保持同步：`README.md`、`README.zh-CN.md`、`README.ja.md`、`README.ko.md`。贡献指南维持中英同步。
 - `CHANGELOG.md` 与 GitHub Release 说明都**面向普通用户**，具体说明与用户相关的功能、修复、行为变化、
   兼容性及必要的使用方式。内部维护记录可以一句概括，不展开实现细节、重构、开发工具、CI / 部署流程、
   元数据清理、品牌措辞调整或社区上架 / 复审内容。复审里「不修的项」及其理由、跑过的验证过程
@@ -88,7 +88,7 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   （`installCompactDecisionShape`），因为几何不在任何配置里、`%%{init}%%` 与 CSS 都够不到
   （依据见 [docs/obsidian-internals.md](docs/obsidian-internals.md)）。Obsidian 官方那份 mermaid 不受影响，
   设置项「判断节点形状」可整体退回原生正方形，`%% cm:plain %%` 恒用原生。别把它扩大成第二类改写。
-- 用户可见文案统一走 `plugin.t(英文, 中文)`（`src/i18n.ts`），不留硬编码标签；已渲染卡片靠 signature 里的语言字段触发重建来换文案，命令面板条目在语言变更时重新注册。
+- 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)` 或 `pick(language, …)`（`src/i18n.ts`）；已渲染卡片靠 signature 里的语言字段触发重建来换文案，命令面板条目在语言变更时重新注册。
 - **图标按钮的悬浮提示只走 `setTooltip(el, 文案)`，绝不同时写 `title`**：Obsidian 按 `aria-label`（`setTooltip` 写的就是它）渲染自己的气泡，浏览器又为 `title` 弹一个原生提示，结果同一个按钮上叠着两个气泡。多态按钮（查看器的自适应开关）换文案也只改 `aria-label`。
 - 会被单测导入的模块不要在运行时 `import "obsidian"`（该包只有类型声明 `"main": ""`，离开 Obsidian 无法解析）；纯逻辑留在 `directives.ts` / `decision-shape.ts` / `fit.ts` / `themes.ts` / `i18n.ts` / `serial-queue.ts`。
 - **渲染器只在 `mermaid-runtime.ts` 里 import**。上层（`block.ts` / `export.ts` / `viewer.ts` / `tests/browser/*`）一律走
@@ -109,11 +109,11 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   `themes` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
 - `npm run test:browser`：构建并托管 `tests/browser/` 的两个真实渲染验证页（主题 × 布局、主题与缓存
   不变量），升级 mermaid 前必跑
-- `npm run extract-mermaid`（asar 路径可省，默认自动取本机**实际运行**的那份）+ `npm run shots`：
-  **维护者本机生成 README 素材用，不属于贡献流程**（不要要求贡献者跑）。前者把 **Obsidian 自带的那份
-  mermaid**（1.14.4 为 11.13.0）取到 `tests/browser/obsidian-mermaid.min.js`（已 gitignore），后者构建两个
-  捕获页并把 PNG 写进 `images/`。「原生」一侧必须用取出来的这份 —— mermaid 12 起 flowchart 默认布局就是
-  ELK，用插件自带的 12.1.0 复现原生会得到两张一样的图。
+- README 对比图由维护者本机生成。下载 [Obsidian 1.14.4 官方发行包](https://github.com/obsidianmd/obsidian-releases/releases/tag/v1.14.4)
+  中的 `obsidian-1.14.4.asar.gz` 并解压，然后运行
+  `npm run extract-mermaid -- --allow-stale "<obsidian-1.14.4.asar>"`，将内置的 Mermaid 11.13.0 提取到
+  `tests/browser/obsidian-mermaid.min.js`（已 gitignore）。运行 `npm run shots`，打开它给出的插件和原生两个
+  捕获页，等两种语言的 PNG 写入 `images/`。原生侧固定使用切换 Pele 前的 Obsidian 1.14.4。
 - `npm run verify:takeover`：把接管依赖的 Obsidian 侧事实（阅读视图后处理器排序、实时预览硬编码
   mermaid、`docViewUpdate` 钩子、信任键、图片灯箱、内置 mermaid 版本）逐条对着 asar 断言，输出 PASS/FAIL
   （`scripts/verify-takeover.mjs` 里的清单与 [docs/obsidian-internals.md](docs/obsidian-internals.md) 一一对应）。

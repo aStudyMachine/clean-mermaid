@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
  * README 对比图的捕获服务：托管 tests/browser 下的捕获页，并把页面 POST 回来的 PNG 写进 images/。
  * 收不齐就非零退出 —— 宁可没有图，也不要一张悄悄渲染坏了的图。
  *
- * 一轮要收 4 张图 × 2 语言（zh / en）× 2 侧 = 16 张。校验不只看张数：页面把
+ * 一轮收齐示例库的全部图 × 2 语言（zh / en）× 2 侧。页面把
  * `compare-<slug>-<lang>-<side>.png` 这个集合报回来，服务端按集合比对，少一张或多一张都失败。
  */
 

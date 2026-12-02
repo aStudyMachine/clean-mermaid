@@ -1,6 +1,6 @@
 # Clean Mermaid
 
-[![English](https://img.shields.io/badge/lang-English-blue)](README.md) [![简体中文](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-red)](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 Clean Mermaid renders every ` ```mermaid ` block in Obsidian as a tidy card: white canvas, soft
 violet nodes, generous whitespace and a floating toolbar — with **ELK layout**, auto-fit, zoom &
@@ -29,43 +29,37 @@ pan, expanded view, PNG/SVG export and themable colours.
 - **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
   as plain Mermaid `themeVariables` JSON, with validation.
 - **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
-- **UI language** — the card toolbar, the `⋯` menu, the error card, the expanded viewer and every
-  notice follow 中文 / English, or Obsidian's own interface language when set to "Auto".
+- **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
+  menus, viewer and notices. "Auto" follows Obsidian's interface language.
 - **Per-diagram directives** — `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`.
 
-## Rendering comparison
+## Clean Mermaid vs. Obsidian before Pele
 
-Every pair below is the same diagram source. **Left** is this plugin with its factory defaults (ELK
-layout, Clean Light theme, card). **Right** is Obsidian's own Mermaid rendering. Both sides are
-displayed at the same width; the plugin auto-fits while Obsidian pins flowcharts to the
-reading-column width, so absolute pixel size is not part of the claim.
+Each pair renders the same Mermaid source. Clean Mermaid uses its default **ELK** layout and
+**Clean Light** theme. Obsidian 1.14.4 uses its bundled **Mermaid 11.13.0** with its original
+settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### Flowchart — layout engine
+### Approval flow · decision diamonds
 
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
+Mermaid sizes a native decision diamond as a square whose side adds the label width and height,
+so a single short line like **Complete?** sits inside a lot of blank space. The plugin scales the
+diamond to its label (with a bounded aspect ratio), so the same flow ends up shorter and the
+branches sit closer together.
+
+| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-build-pipeline-en-plugin.png" alt="Build-pipeline flowchart rendered by Clean Mermaid with ELK: orthogonal edges routed around the canvas, evenly sized nodes" width="300" /> | <img src="images/compare-build-pipeline-en-native.png" alt="The same flowchart rendered by Obsidian's built-in Mermaid with Dagre: curved edges, tighter columns" width="300" /> |
+| <img src="images/compare-approval-flow-en-plugin.png" alt="Clean Mermaid approval flow with a decision diamond scaled to its label" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="Native Obsidian 1.14.4 approval flow with an oversized square decision diamond" width="360" /> |
 
-### State diagram — spacing and edge routing
+### Sky survey · parallel checks and retry
 
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
+Both diagrams route the retry along the right. The plugin uses right-angle connectors for the
+parallel checks and fits the two decision diamonds to their labels.
+
+| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
-| <img src="images/compare-order-state-en-plugin.png" alt="Order state diagram rendered by Clean Mermaid: self-loop and transition labels kept inside the canvas" width="300" /> | <img src="images/compare-order-state-en-native.png" alt="The same state diagram rendered by Obsidian's built-in Mermaid: curved edges, one label overflows the canvas" width="300" /> |
+| <img src="images/compare-sky-survey-en-plugin.png" alt="Clean Mermaid sky survey flowchart with right-angle connectors and compact decision diamonds" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="Native Obsidian 1.14.4 sky survey flowchart with curved branches and larger decision diamonds" width="360" /> |
 
-### ER diagram — entity boxes
-
-| Clean Mermaid (ELK) | Obsidian native (Dagre) |
-| --- | --- |
-| <img src="images/compare-blog-er-en-plugin.png" alt="Three-table ER diagram rendered by Clean Mermaid" width="250" /> | <img src="images/compare-blog-er-en-native.png" alt="The same ER diagram rendered by Obsidian's built-in Mermaid" width="250" /> |
-
-### Sequence diagram — colours only
-
-ELK does not drive sequence diagrams, so the layout is identical on both sides; only the theme and
-typography differ. Kept here so the comparison does not overstate what the layout engine changes.
-
-| Clean Mermaid | Obsidian native |
-| --- | --- |
-| <img src="images/compare-login-sequence-en-plugin.png" alt="Login sequence diagram rendered by Clean Mermaid" width="420" /> | <img src="images/compare-login-sequence-en-native.png" alt="The same sequence diagram rendered by Obsidian's built-in Mermaid" width="420" /> |
+[Mermaid source for all examples](tests/browser/capture-diagrams.ts)
 
 ## Installation
 
@@ -97,7 +91,12 @@ flowchart TD
 | Open expanded | Double-click the diagram, or `⤢` in the card corner |
 | Close the expanded view | `Esc`, or double-click anywhere inside the viewer |
 | Reset to auto-fit | `Reset zoom` in the `⋯` menu, or click the zoom badge in the corner (the gesture can be given back to double-click in the settings) |
-| Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, reset |
+| Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, show as source code, layout, reset |
+| Show as source code | In Live Preview, edit the Mermaid block in place. Move the cursor outside the block to see the diagram again. In Reading view, select or copy the source and click **Show as diagram** to return. |
+| Layout | Choose **ELK** or **Dagre** for this diagram. The choice is saved in plugin settings, leaving the note untouched. **Follow default** restores the diagram's `cm:layout` directive or the global layout. |
+
+The **Layout** menu is available on fenced Mermaid blocks in notes when their source location can be
+identified. Reselect the layout if you rename the note or edit the diagram source.
 
 ### Directives
 
@@ -128,7 +127,7 @@ the stock geometry; `%% cm:plain %%` blocks always use it.
 
 | Group | Options |
 | --- | --- |
-| *(no heading, at the top)* | Plugin interface language (card toolbar, `⋯` menu, error card, viewer, notices): follow Obsidian automatically, 中文 or English |
+| Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
 | Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
 | Layout | Layout engine (ELK/Dagre), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |

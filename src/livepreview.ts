@@ -1,5 +1,5 @@
 import { EditorView, PluginValue, ViewPlugin, ViewUpdate } from "@codemirror/view";
-import { requireApiVersion } from "obsidian";
+import { editorInfoField, requireApiVersion } from "obsidian";
 import type CleanMermaidPlugin from "./main";
 import { CleanMermaidBlock } from "./block";
 
@@ -38,6 +38,8 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 			private readonly managed = new Map<HTMLElement, ManagedEntry>();
 			private readonly observer: MutationObserver;
 			private readonly unregisterRescan: () => void;
+			private layoutDocument: EditorView["state"]["doc"] | undefined;
+			private layoutMarkdown = "";
 			private scheduled = false;
 			private destroyed = false;
 
@@ -115,13 +117,25 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 					return;
 				}
 
-				const source = this.findSource(widget);
-				if (source === null) {
+				const located = this.findSource(widget);
+				if (!located) {
 					return;
 				}
+				const { source, openingLine } = located;
+				const { doc } = this.view.state;
+				if (this.layoutDocument !== doc) {
+					this.layoutDocument = doc;
+					this.layoutMarkdown = doc.toString();
+				}
+				const file = this.view.state.field(editorInfoField, false)?.file;
+				const identity = file ? plugin.identifyDiagram(file, this.layoutMarkdown, openingLine, source) : undefined;
 
 				const current = this.managed.get(widget);
-				if (current && current.source === source && widget.querySelector(`:scope > .${HOST_CLASS}`)) {
+				if (
+					current && current.source === source &&
+					current.block.identity?.file === identity?.file && current.block.identity?.id === identity?.id &&
+					widget.querySelector(`:scope > .${HOST_CLASS}`)
+				) {
 					// 官方可能已在同一个部件里重渲染过，继续把它藏着。
 					this.hideCoreOutput(widget);
 					return;
@@ -133,7 +147,7 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 
 				const host = widget.createDiv({ cls: HOST_CLASS });
 
-				const block = new CleanMermaidBlock(host, source, undefined, plugin);
+				const block = new CleanMermaidBlock(host, source, identity, plugin, () => this.editSource(widget));
 				this.managed.set(widget, { source, block });
 				block.load();
 				this.hideCoreOutput(widget);
@@ -192,8 +206,25 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 				widget.querySelector(`:scope > .${HOST_CLASS}`)?.remove();
 			}
 
+			private editSource(widget: HTMLElement): boolean {
+				const { state } = this.view;
+				if (state.readOnly || !state.facet(EditorView.editable) || !this.view.dom.contains(widget)) {
+					return false;
+				}
+				// 部件会被复用，点击时重新确认围栏的位置，再交给 Obsidian 的实时预览展开源码。
+				const located = this.findSource(widget);
+				if (!located || located.source !== this.managed.get(widget)?.source) {
+					return false;
+				}
+				const firstSourceLine = state.doc.line(located.openingLine + 2);
+				const anchor = firstSourceLine.from + (firstSourceLine.text.match(/^\s*/)?.[0].length ?? 0);
+				this.view.dispatch({ selection: { anchor }, scrollIntoView: true });
+				this.view.focus();
+				return true;
+			}
+
 			/** 直接从编辑器状态读出包含这个部件的围栏块源码。 */
-			private findSource(widget: HTMLElement): string | null {
+			private findSource(widget: HTMLElement): { source: string; openingLine: number } | null {
 				let offset: number;
 				try {
 					offset = this.view.posAtDOM(widget, 0);
@@ -235,7 +266,7 @@ export function createLivePreviewExtension(plugin: CleanMermaidPlugin) {
 					if (offset < doc.line(openLine).from - 1 || offset > doc.line(n).to + 1) {
 						return null;
 					}
-					return doc.sliceString(start, end).replace(/\n$/, "");
+					return { source: doc.sliceString(start, end).replace(/\n$/, ""), openingLine: openLine - 1 };
 				}
 				return null;
 			}

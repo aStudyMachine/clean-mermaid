@@ -25,7 +25,7 @@ function requireMermaid(): NativeMermaid {
 	const candidate = (globalThis as Record<string, unknown>).mermaid as NativeMermaid | undefined;
 	if (!candidate) {
 		throw new Error(
-			"页面里没有 window.mermaid —— 先跑 npm run extract-mermaid \"<obsidian.asar>\" 生成 tests/browser/obsidian-mermaid.min.js",
+			"页面里没有 window.mermaid —— 先跑 npm run extract-mermaid -- --allow-stale \"<obsidian-1.14.4.asar>\"",
 		);
 	}
 	return candidate;

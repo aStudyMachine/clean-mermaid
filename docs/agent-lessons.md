@@ -323,6 +323,28 @@ SVG 字节数每轮都不同，应来自 SVG 里自动生成的 id）。而该�
 **对策**：两个捕获入口在进入渲染循环前 `await document.fonts.ready`（见
 `capture-plugin-entry.ts` / `capture-native-entry.ts`）。新增渲染入口或调整渲染顺序时保留这一句。
 
+### `npm run shots` 打印「监听」不等于自己监听到了
+
+**教训**：2026-12 改对比图时 8787 已被本机另一个服务占用（`curl /` 返回
+`{"ok":true,"upstream":"https://api.anthropic.com"}`）。`npm run shots` 退出码 0、日志照常打印
+「监听 http://localhost:8787」，两个捕获页却全部 404 —— 服务根本没起来，页面打不开，
+而日志里没有任何失败迹象。
+
+**对策**：起服务后先 `curl -s http://localhost:<port>/ | head` 核对**内容**是不是我们的页面清单，
+不能只看进程是否活着或日志里有没有「监听」。端口被占用时换 `PORT=<空闲端口> npm run shots`，
+并同步改驱动脚本里的地址（`capture-server.mjs:17` 读 `process.env.PORT`，默认 8787）。
+
+### README 对比图的选材要靠量长宽比，不能凭观感
+
+**教训**：2026-12 复盘三张对比图时，凭肉眼看只觉得「插件版偏窄偏高」，量出来才知道差多少：
+同一张两子图示例插件侧长宽比 0.35、原生 0.63，360px 栏宽下缩略图高度差 447px —— 成了纯负分。
+而换横向或换场景后差距可以降到 3–19px。**子图之间的纵向间距是 ELK 的劣势面**（比 Dagre 大），
+**判断菱形才是插件唯一明显赢的地方**（原生强制正方形，一行短标签裹进大片空白；我们按文字量等比缩放）。
+
+**对策**：换对比图前先批量量两侧 `viewBox` 长宽比，按「360 / aspect」换算同栏宽下的显示高度、
+算差值再决定取舍；判据与实测数据写在
+[tests/browser/capture-diagrams.ts](../tests/browser/capture-diagrams.ts) 文件头注释里。
+
 ## 测试与验证
 
 ### tests/browser 验证页不会自动断言，要真开页面读结果
@@ -431,5 +453,5 @@ incomplete"）约 4 分钟才转 `Completed`；只看到「Checking for releases
   [GLOSSARY.md](../GLOSSARY.md)
 - 双击手势归属、教学提示为何不进设置 → [docs/adr/](adr/)
 - 设置刷新如何保留手动视角、渲染为何串行化 → ADR 0004 / 0005
-- 对比图文案的 mermaid 文法三条约束（状态名 / ER 关系标签 / 时序图 `as`）与逐条词法依据 →
-  `tests/browser/capture-diagrams.ts` 文件头注释
+- 对比图文案的 mermaid 文法三条约束（状态名 / ER 关系标签 / 时序图 `as`）、逐条词法依据，
+  以及对比图的选材口径（长宽比量测判据）→ `tests/browser/capture-diagrams.ts` 文件头注释

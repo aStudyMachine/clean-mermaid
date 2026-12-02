@@ -1,6 +1,6 @@
 # Clean Mermaid
 
-[![English](https://img.shields.io/badge/lang-English-blue)](README.md) [![简体中文](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-red)](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净的卡片：白色画布、淡紫节点、
 充足留白与悬浮工具条 —— 支持 **ELK 布局**、自适应缩放、缩放与平移、展开查看、PNG/SVG 导出
@@ -24,41 +24,34 @@ Clean Mermaid 把 vault 里每个 ` ```mermaid ` 代码块渲染成一张干净�
 - **4 个内置主题** —— Clean Light、Clean Dark、Neutral、GitHub Light；另支持以标准 Mermaid
   `themeVariables` JSON 编写的**自定义主题**，并带校验。
 - **明暗自适应** —— 跟随 Obsidian 外观自动切换，并在切换时即时重绘。
-- **界面语言** —— 卡片工具条、`⋯` 菜单、错误卡片、展开查看器与提示等全部文案跟随中文 / English，
+- **界面语言** —— 设置、卡片工具条、菜单、展开查看器和提示支持简体中文、英语、日语和韩语。
   选「自动」时跟随 Obsidian 的界面语言。
 - **单图指令** —— `%% cm:theme=... %%`、`%% cm:layout=dagre %%`、`%% cm:plain %%`。
 
-## 渲染对比
+## Clean Mermaid 与 Obsidian 切换 Pele 前的原生效果对比
 
-下面每一组都是同一份图表源码。**左**侧是本插件的出厂默认（ELK 布局、Clean Light 主题、卡片）；
-**右**侧是 Obsidian 自带的 Mermaid 渲染。两侧按同一显示宽度呈现：插件做自适应，Obsidian 则把
-流程图锁在阅读列宽度上，所以像素尺寸本身不在对比结论里。
+每组图渲染同一份 Mermaid 源码。Clean Mermaid 使用默认的 **ELK** 布局和 **Clean Light** 主题。
+Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 **Dagre**。
+[Obsidian 从 1.15 起切换至 Pele](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/)。
 
-### 流程图 —— 布局引擎
+### 入库审批 · 判断节点
 
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
+Mermaid 原生的判断菱形是正方形，边长等于「文字宽 + 文字高」，所以「资质齐全？」这种单行短标签会被裹进一大片空白。
+插件让菱形贴着文字量缩放（并对宽高比设上下限），同一张图因此更矮，各分支也排得更紧。
+
+| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-build-pipeline-zh-plugin.png" alt="Clean Mermaid 以 ELK 渲染的构建流程图：折线绕行、节点尺寸一致" width="300" /> | <img src="images/compare-build-pipeline-zh-native.png" alt="同一张流程图在 Obsidian 内置 Mermaid 下的 Dagre 渲染：曲线连线、排布更紧" width="300" /> |
+| <img src="images/compare-approval-flow-zh-plugin.png" alt="Clean Mermaid 入库审批流程图，判断菱形贴着标签缩放" width="360" /> | <img src="images/compare-approval-flow-zh-native.png" alt="Obsidian 1.14.4 原生入库审批流程图，判断菱形是偏大的正方形" width="360" /> |
 
-### 状态图 —— 间距与连线走向
+### 星野观测 · 分支汇合与重试
 
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
+两张图的重试线都沿右侧返回。插件用直角连线排布并行检查，「天气适合？」和「质检通过？」的判断菱形也更贴合文字。
+
+| Clean Mermaid（ELK） | Obsidian 1.14.4（原生） |
 | --- | --- |
-| <img src="images/compare-order-state-zh-plugin.png" alt="Clean Mermaid 渲染的订单状态图：自环与转移标签都在画布内" width="300" /> | <img src="images/compare-order-state-zh-native.png" alt="同一张状态图在 Obsidian 内置 Mermaid 下的渲染：曲线连线，一个标签溢出画布" width="300" /> |
+| <img src="images/compare-sky-survey-zh-plugin.png" alt="Clean Mermaid 星野观测流程图，使用直角连线和紧凑的判断菱形" width="360" /> | <img src="images/compare-sky-survey-zh-native.png" alt="Obsidian 1.14.4 原生星野观测流程图，使用曲线分支和较大的判断菱形" width="360" /> |
 
-### ER 图 —— 实体框
-
-| Clean Mermaid（ELK） | Obsidian 原生（Dagre） |
-| --- | --- |
-| <img src="images/compare-blog-er-zh-plugin.png" alt="Clean Mermaid 渲染的三表 ER 图" width="250" /> | <img src="images/compare-blog-er-zh-native.png" alt="同一张三表 ER 图在 Obsidian 内置 Mermaid 下的渲染" width="250" /> |
-
-### 时序图 —— 只有配色不同
-
-时序图不由 ELK 驱动，两侧布局完全一致，差别只在主题配色与字体。放进来是为了不把布局引擎的作用说满。
-
-| Clean Mermaid | Obsidian 原生 |
-| --- | --- |
-| <img src="images/compare-login-sequence-zh-plugin.png" alt="Clean Mermaid 渲染的登录时序图" width="420" /> | <img src="images/compare-login-sequence-zh-native.png" alt="同一张登录时序图在 Obsidian 内置 Mermaid 下的渲染" width="420" /> |
+[查看全部示例的 Mermaid 源码](tests/browser/capture-diagrams.ts)
 
 ## 安装
 
@@ -90,7 +83,11 @@ flowchart TD
 | 展开查看 | 双击图表，或卡片右上角 `⤢` |
 | 关闭展开查看 | `Esc`，或在展开窗口里双击任意位置 |
 | 复位到自适应 | `⋯` 菜单中的「重置缩放」，或点右下角的缩放百分比徽标（双击可改回复位，见设置） |
-| 菜单 | 卡片右上角 `⋯` —— PNG、SVG、复制图片、复制源码、重置缩放 |
+| 菜单 | 卡片右上角 `⋯` —— PNG、SVG、复制图片、复制源码、显示为源代码、布局、重置缩放 |
+| 显示为源代码 | 在实时预览中原地编辑 Mermaid 代码块，光标移出代码块后恢复图表。在阅读视图中可选中、复制源码，点击「显示为图表」切回。 |
+| 布局 | 为当前图表选择 **ELK** 或 **Dagre**。选择保存在插件设置中，笔记内容不变。「跟随默认」恢复此图的 `cm:layout` 指令或全局布局。 |
+
+能够定位到笔记中 Mermaid 围栏的卡片会显示「布局」菜单。重命名笔记或编辑图表源码后，需要重新选择布局。
 
 ### 指令
 
@@ -120,7 +117,7 @@ flowchart LR
 
 | 分组 | 选项 |
 | --- | --- |
-| *（置顶，无分组标题）* | 插件界面语言（卡片工具条、`⋯` 菜单、错误卡片、展开查看器与提示）：自动跟随 Obsidian、中文或 English |
+| 语言（置顶） | 自动（跟随 Obsidian）、English、简体中文、日本語、한국어 |
 | 外观 | 浅色/深色主题、跟随 Obsidian 明暗、固定主题 |
 | 布局 | 布局引擎（ELK/Dagre）、ELK `mergeEdges`、ELK `nodePlacementStrategy`、自适应方式、最大放大倍率、最大高度 |
 | 交互 | Ctrl/Cmd + 滚轮缩放、拖拽平移、工具条显示方式、双击操作（展开查看 / 复位缩放 / 不响应） |

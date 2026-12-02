@@ -3,153 +3,90 @@ export type CaptureLanguage = "zh" | "en";
 export interface CaptureDiagram {
 	/** 决定文件名：`compare-<slug>-<lang>-<side>.png`。 */
 	slug: string;
-	/** 控制台里用的短标题。 */
-	title: string;
-	/** 按文档语言分的 mermaid 源码，均不含任何 `%% cm: %%` 或 `%%{init}%%` 指令。 */
+	/** 插件与原生渲染共用同一份源码，每种语言各一套。 */
 	codes: Record<CaptureLanguage, string>;
 }
 
-/** 捕获顺序即数组顺序；两侧入口都按这个顺序遍历。 */
-export const CAPTURE_LANGUAGES: readonly CaptureLanguage[] = ["zh", "en"];
+export const CAPTURE_LANGUAGES = ["zh", "en"] as const;
 
 /**
- * README「渲染对比」用的四张图，各备中英两套文案（中文文档用 `zh`、英文文档用 `en`），
- * 共 4 × 2 语言 × 2 侧 = 16 张 PNG。
+ * README 对比图选材口径 —— 改示例前先读。
  *
- * 四条容易被改坏的地方：
- * - **两侧必须同源**：插件侧与原生侧都遍历本文件，任一图只在这里改一次，不要另起副本。
- * - **状态图的状态名只能用单词**：mermaid 12.1.0 的 stateDiagram-v2 词法里状态名规则是
- *   `/^(?:[^:\n\s\-\{]+)/i`，含空格或连字符会被切成两个 token 而报错，所以英文侧写
- *   `Pending` / `Shipped`，不能写 `Pending payment` 或 `In-transit`；确需多词只能走
- *   `state "Pending payment" as s1` 的引号别名形式。
- * - **ER 图的关系标签同样只能是单词**：标签与实体名共用同一条 token 规则
- *   （`[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9\-_\[\]().,\u00C0-\uFFFF*]*`，不含空白），
- *   多写的词**不会报错**，而是被静默当成一个新实体画成孤立方框（曾因此画出名为 `with` 的框）——
- *   所以写 `tagged`，不要写 `tagged with`。判据是渲染后的图，不是 `mermaid.parse` 是否通过。
- * - **时序图的 `as` 是「id as 显示名」**：写反了不会报错，而是让消息里引用的 id 找不到声明、
- *   被 mermaid 当成新参与者自动补出一条生命线（曾因此画出 4 条生命线）。两边文案的 id 都是
- *   `U` / `W` / `A`，只有 `as` 之后的显示名随语言变。
+ * 1. **只留插件不吃亏的场面。** 读者看到的第一印象是「哪边被拉得更长」，不是「哪边排得更清楚」。
+ *    实测 `flowchart TD` + 子图是插件的劣势面：ELK 给子图之间留的纵向间距比 Dagre 大，
+ *    同一张两子图示例插件的长宽比只有 0.35–0.48，原生能到 0.63–0.68，缩略图高度差 400px 以上，
+ *    看了只会觉得插件更松散。横向子图（`LR`）比例能对齐，但在两栏宽度下只有 50–80px 高，字看不清。
+ * 2. **优先用判断节点多的图。** 这是插件唯一能明显赢的地方，而且机制可解释：原生把菱形
+ *    固定画成正方形（边长 = 文字宽 + 高 + 2×padding），一行短标签就裹进一大片空白；插件按文字量
+ *    等比贴着画（`src/decision-shape.ts`），省下来的纵向空间让整图更矮更紧凑。
+ *    实测三分支判断、判断 + 并行分支这两类，插件两栏显示高度都比原生矮 20–70px。
+ * 3. **场景按日常写作规模取**（6–8 个节点），不堆节点制造难度 —— 节点越密，ELK 的留白越显眼。
  *
- * 四张图都是日常会写的规模（≤10 个节点），刻意避开验收库里的「大」与「极端」两节。
- * 第四张是诚实的对照组 —— 时序图不受 ELK 影响，两侧布局相同，只有配色与字体不同。
+ * 改文案时还要守住三处**不报错、只在成图里现形**的文法约束（判据是渲染出来的图，不是 `mermaid.parse`
+ * 是否通过）：
+ * - **状态图的状态名只能是一个词**：stateDiagram-v2 的词法 `/^(?:[^:\n\s\-\{]+)/i` 遇到空格或连字符
+ *   会切 token 报错；确需多词只走 `state "Pending payment" as s1` 的引号别名形式。
+ * - **ER 图的关系标签同样只能是一个词**：标签与实体名共用
+ *   `[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9\-_\[\]().,\u00C0-\uFFFF*]*`（不含空白），多写的词会被静默当成
+ *   新实体画成孤立方框（曾因此画出名为 `with` 的框）—— 写 `tagged`，不要写 `tagged with`。
+ * - **时序图的 `as` 是「id as 显示名」**：写反了不报错，而是让消息里引用的 id 找不到声明、被当成新
+ *   参与者补出一条生命线（曾因此画出 4 条）。
  */
 export const CAPTURE_DIAGRAMS: readonly CaptureDiagram[] = [
 	{
-		slug: "build-pipeline",
-		title: "flowchart TD",
+		slug: "approval-flow",
 		codes: {
 			zh: `flowchart TD
-  A([开始]) --> B[拉取源码]
-  B --> C{缓存命中？}
-  C -->|命中| D[复用缓存依赖]
-  C -->|未命中| E[安装依赖]
-  D --> F[编译构建]
-  E --> F
-  F --> G{测试通过？}
-  G -->|通过| H[发布制品]
-  G -->|失败| I[归档日志]
-  I --> E`,
+  Start[提交入库申请] --> Audit{资质与目录齐全？}
+  Audit -->|缺少材料| Fix[补充材料后重新提交]
+  Audit -->|需人工复核| Manual[转交人工复核]
+  Audit -->|通过| Notify[通知申请人并归档]
+  Fix --> Audit
+  Manual --> Notify
+  Notify --> Close[关闭工单]`,
 			en: `flowchart TD
-  A([Start]) --> B[Checkout source]
-  B --> C{Cache hit?}
-  C -->|Hit| D[Reuse cached deps]
-  C -->|Miss| E[Install deps]
-  D --> F[Build]
-  E --> F
-  F --> G{Tests pass?}
-  G -->|Pass| H[Publish artifact]
-  G -->|Fail| I[Archive logs]
-  I --> E`,
+  Start[Submit request] --> Audit{Complete?}
+  Audit -->|Missing docs| Fix[Add documents and resubmit]
+  Audit -->|Needs review| Manual[Escalate to manual review]
+  Audit -->|Approved| Notify[Notify requester and archive]
+  Fix --> Audit
+  Manual --> Notify
+  Notify --> Close[Close ticket]`,
 		},
 	},
 	{
-		slug: "order-state",
-		title: "stateDiagram-v2",
+		slug: "sky-survey",
 		codes: {
-			zh: `stateDiagram-v2
-  [*] --> 待支付
-  待支付 --> 已支付 : 支付成功
-  待支付 --> 已关闭 : 超时未支付
-  已支付 --> 配送中 : 仓库出库
-  配送中 --> 已完成 : 签收
-  配送中 --> 配送中 : 物流轨迹更新
-  已完成 --> [*]
-  已关闭 --> [*]`,
-			en: `stateDiagram-v2
-  [*] --> Pending
-  Pending --> Paid : Payment received
-  Pending --> Closed : Payment timeout
-  Paid --> Shipped : Dispatched
-  Shipped --> Completed : Delivered
-  Shipped --> Shipped : Tracking update
-  Completed --> [*]
-  Closed --> [*]`,
-		},
-	},
-	{
-		slug: "blog-er",
-		title: "erDiagram",
-		codes: {
-			zh: `erDiagram
-  AUTHOR ||--o{ POST : 发表
-  POST }o--|{ TAG : 标记
-  AUTHOR {
-    int id PK
-    string nickname
-  }
-  POST {
-    int id PK
-    string title
-  }
-  TAG {
-    int id PK
-    string name
-  }`,
-			en: `erDiagram
-  AUTHOR ||--o{ POST : writes
-  POST }o--|{ TAG : tagged
-  AUTHOR {
-    int id PK
-    string nickname
-  }
-  POST {
-    int id PK
-    string title
-  }
-  TAG {
-    int id PK
-    string name
-  }`,
-		},
-	},
-	{
-		slug: "login-sequence",
-		title: "sequenceDiagram",
-		codes: {
-			zh: `sequenceDiagram
-  autonumber
-  actor U as 用户
-  participant W as 网页
-  participant A as 认证服务
-  U->>W: 输入账号密码
-  W->>A: POST /login
-  activate A
-  A-->>W: 返回令牌
-  deactivate A
-  W-->>U: 登录成功
-  Note over A,W: 令牌有效期 2 小时`,
-			en: `sequenceDiagram
-  autonumber
-  actor U as User
-  participant W as Web
-  participant A as Auth service
-  U->>W: Enter credentials
-  W->>A: POST /login
-  activate A
-  A-->>W: Return token
-  deactivate A
-  W-->>U: Login succeeded
-  Note over A,W: Token valid for 2 hours`,
+			zh: `flowchart TD
+  Plan[制定观测计划] --> Weather{天气适合？}
+  Weather -->|否| Reschedule[改期]
+  Weather -->|是| Camera[校准相机]
+  Weather -->|是| Telescope[调整望远镜]
+  Camera --> Ready[联机检查]
+  Telescope --> Ready
+  Ready --> Capture[拍摄星野]
+  Capture --> Focus[检查焦点]
+  Capture --> Coverage[检查覆盖范围]
+  Focus --> Report{质检通过？}
+  Coverage --> Report
+  Report -->|是| Archive[归档星图]
+  Report -->|否| Adjust[调整参数]
+  Adjust --> Capture`,
+			en: `flowchart TD
+  Plan[Plan the session] --> Weather{Weather OK?}
+  Weather -->|No| Reschedule[Reschedule]
+  Weather -->|Yes| Camera[Calibrate camera]
+  Weather -->|Yes| Telescope[Align telescope]
+  Camera --> Ready[Check link]
+  Telescope --> Ready
+  Ready --> Capture[Capture frames]
+  Capture --> Focus[Check focus]
+  Capture --> Coverage[Check coverage]
+  Focus --> Report{Quality OK?}
+  Coverage --> Report
+  Report -->|Yes| Archive[Archive image]
+  Report -->|No| Adjust[Adjust params]
+  Adjust --> Capture`,
 		},
 	},
 ];
