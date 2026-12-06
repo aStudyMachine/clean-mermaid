@@ -1,6 +1,7 @@
 import { App, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import type CleanMermaidPlugin from "./main";
 import type { LanguageSetting, Translation } from "./i18n";
+import type { LayoutEngine } from "./layout";
 import {
 	BUILTIN_THEMES,
 	allThemes,
@@ -9,9 +10,9 @@ import {
 	parseThemeVariables,
 	stringifyThemeVariables,
 } from "./themes";
+import { unmappedThemeFields } from "./pele-theme";
 
 export type FitMode = "width" | "viewport" | "raw";
-export type LayoutEngine = "elk" | "dagre";
 export type ElkMergeEdges = "default" | "on" | "off";
 export type ElkNodePlacement =
 	| "default"
@@ -46,7 +47,9 @@ export interface CleanMermaidSettings {
 	/** followAppearance 关闭时使用的主题。 */
 	fixedThemeId: string;
 
+	/** 默认布局：没有单独选布局的图都用它。字段名是历史遗留，别改 —— 它是存档里的键。 */
 	layoutEngine: LayoutEngine;
+	/** 各张图单独选的布局，按笔记路径与图表 id 记。 */
 	diagramLayouts: Record<string, Record<string, LayoutEngine>>;
 	elkMergeEdges: ElkMergeEdges;
 	elkNodePlacement: ElkNodePlacement;
@@ -254,17 +257,17 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 				heading: t("Layout", "布局", "レイアウト", "레이아웃"),
 				items: [
 					{
-						name: t("Layout engine", "布局引擎", "レイアウトエンジン", "레이아웃 엔진"),
+						name: t("Default layout", "默认布局", "既定のレイアウト", "기본 레이아웃"),
 						desc: t(
-							"ELK gives cleaner layouts for complex flowcharts. Dagre is the classic mermaid engine.",
-							"ELK 对复杂流程图排布更清晰；Dagre 是 mermaid 的经典引擎。",
-							"ELK は複雑なフローチャートを見やすく配置します。Dagre は従来の Mermaid のエンジンです。",
-							"ELK는 복잡한 순서도를 보기 쉽게 배치합니다. Dagre는 Mermaid의 기존 엔진입니다.",
+							"Layout used by diagrams that do not pick their own. ELK gives cleaner layouts for complex flowcharts, Dagre is the classic mermaid engine, and Pele is the renderer built into Obsidian 1.15+.",
+							"没有单独选布局的图使用的布局。ELK 对复杂流程图排布更清晰，Dagre 是 mermaid 的经典引擎，Pele 是 Obsidian 1.15+ 内置的渲染器。",
+							"図が個別に選んでいないときに使うレイアウトです。ELK は複雑なフローチャートを見やすく配置し、Dagre は従来の Mermaid のエンジン、Pele は Obsidian 1.15 以降に内蔵されたレンダラーです。",
+							"다이어그램이 개별적으로 선택하지 않았을 때 사용하는 레이아웃입니다. ELK는 복잡한 순서도를 보기 쉽게 배치하고, Dagre는 Mermaid의 기존 엔진이며, Pele는 Obsidian 1.15 이상에 내장된 렌더러입니다.",
 						),
 						control: {
 							type: "dropdown",
 							key: "layoutEngine",
-							options: { elk: t("ELK (default)", "ELK（默认）", "ELK（既定）", "ELK(기본값)"), dagre: "Dagre" },
+							options: this.layoutOptions(t),
 						},
 					},
 					{
@@ -432,10 +435,10 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 					{
 						name: t("Decision node shape", "判断节点形状", "分岐ノードの形", "판단 노드 모양"),
 						desc: t(
-							"mermaid draws a decision as a square diamond whose side is the label's width plus its height, so a one-line label sits in a lot of empty space. “Compact” keeps the diamond but sizes it to the label. Plain blocks (%% cm:plain %%) always use mermaid's own square.",
-							"mermaid 把判断节点画成正方形菱形，边长等于标签宽度加高度，所以一行文字会被撑进一大片空白。「紧凑」保留菱形、但让尺寸贴着文字量。「原生」即 mermaid 内置画法。plain 块（%% cm:plain %%）恒用原生正方形。",
-							"Mermaid 標準のひし形は、ラベルの幅と高さを足した長さが一辺になるため、一行のラベルの周りに大きな余白ができます。「コンパクト」はラベルに合わせてひし形の大きさを調整します。%% cm:plain %% の図には常に標準の形を使います。",
-							"Mermaid 기본 마름모의 한 변은 라벨의 너비와 높이의 합이라 한 줄짜리 라벨 주위에 여백이 크게 생깁니다. ‘작은 마름모’는 라벨에 맞춰 크기를 조정합니다. %% cm:plain %% 블록에는 항상 기본 모양을 사용합니다.",
+							"mermaid draws a decision as a square diamond whose side is the label's width plus its height, so a one-line label sits in a lot of empty space. “Compact” keeps the diamond but sizes it to the label. Plain blocks (%% cm:plain %%) always use mermaid's own square. Diagrams using the Pele layout keep Pele's own diamond.",
+							"mermaid 把判断节点画成正方形菱形，边长等于标签宽度加高度，所以一行文字会被撑进一大片空白。「紧凑」保留菱形、但让尺寸贴着文字量。「原生」即 mermaid 内置画法。plain 块（%% cm:plain %%）恒用原生正方形。使用 Pele 布局的图不受影响，恒为 Pele 自己的菱形。",
+							"Mermaid 標準のひし形は、ラベルの幅と高さを足した長さが一辺になるため、一行のラベルの周りに大きな余白ができます。「コンパクト」はラベルに合わせてひし形の大きさを調整します。%% cm:plain %% の図には常に標準の形を使います。Pele レイアウトの図には影響せず、Pele 自身のひし形のままになります。",
+							"Mermaid 기본 마름모의 한 변은 라벨의 너비와 높이의 합이라 한 줄짜리 라벨 주위에 여백이 크게 생깁니다. ‘작은 마름모’는 라벨에 맞춰 크기를 조정합니다. %% cm:plain %% 블록에는 항상 기본 모양을 사용합니다. Pele 레이아웃을 사용하는 다이어그램에는 적용되지 않으며 Pele 자체의 마름모로 표시됩니다.",
 						),
 						control: {
 							type: "dropdown",
@@ -524,14 +527,29 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 		return options;
 	}
 
+	/**
+	 * 没有宿主 Pele（Obsidian 1.15 之前）时不列出 Pele；但存档里正好选着它时保留显示，
+	 * 免得下拉框空白 —— 那种情况下图会按默认布局画，见 `resolveLayout`。
+	 */
+	private layoutOptions(t: Translate): Record<string, string> {
+		const options: Record<string, string> = {
+			elk: t("ELK (default)", "ELK（默认）", "ELK（既定）", "ELK(기본값)"),
+			dagre: "Dagre",
+		};
+		if (this.plugin.pele !== "unavailable" || this.plugin.settings.layoutEngine === "pele") {
+			options.pele = t("Pele (built into Obsidian)", "Pele（Obsidian 内置）", "Pele（Obsidian 内蔵）", "Pele(Obsidian 내장)");
+		}
+		return options;
+	}
+
 	private renderCustomThemes(containerEl: HTMLElement, t: Translate): void {
 		containerEl.createEl("p", {
 			cls: "setting-item-description",
 			text: t(
-				"A custom theme is a plain Mermaid themeVariables object. Start from a built-in theme, then adjust the colours. Invalid JSON is rejected and the last valid version stays in effect.",
-				"自定义主题就是一份 Mermaid themeVariables JSON。可从内置主题复制后调整配色；非法 JSON 会被拒绝并保留上一版生效值。",
-				"カスタムテーマは Mermaid の themeVariables を指定する JSON オブジェクトです。組み込みテーマを元に色を調整できます。無効な JSON を入力すると、最後に有効だった設定が使われます。",
-				"사용자 지정 테마는 Mermaid의 themeVariables를 담은 JSON 객체입니다. 기본 제공 테마에서 시작해 색을 바꿀 수 있습니다. 잘못된 JSON을 입력하면 마지막으로 유효했던 설정이 유지됩니다.",
+				"A custom theme is a plain Mermaid themeVariables object. Start from a built-in theme, then adjust the colours. Invalid JSON is rejected and the last valid version stays in effect. Diagrams using the Pele layout get an approximate match of these colours.",
+				"自定义主题就是一份 Mermaid themeVariables JSON。可从内置主题复制后调整配色；非法 JSON 会被拒绝并保留上一版生效值。使用 Pele 布局的图按这些颜色做近似对应。",
+				"カスタムテーマは Mermaid の themeVariables を指定する JSON オブジェクトです。組み込みテーマを元に色を調整できます。無効な JSON を入力すると、最後に有効だった設定が使われます。Pele レイアウトの図では、これらの色が近似的に対応付けられます。",
+				"사용자 지정 테마는 Mermaid의 themeVariables를 담은 JSON 객체입니다. 기본 제공 테마에서 시작해 색을 바꿀 수 있습니다. 잘못된 JSON을 입력하면 마지막으로 유효했던 설정이 유지됩니다. Pele 레이아웃을 사용하는 다이어그램에서는 이 색상이 근사하게 대응됩니다.",
 			),
 		});
 
@@ -631,6 +649,19 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 			text: t("Valid themeVariables JSON", "themeVariables JSON 合法", "themeVariables の JSON は有効です", "themeVariables JSON이 유효합니다"),
 		});
 
+		// Pele 只认少数主题键。把它不认的键列出来，免得用户以为在 Pele 图上也会生效。
+		const peleNote = block.createEl("p", { cls: "setting-item-description" });
+		const syncPeleNote = (): void => {
+			const fields = unmappedThemeFields(theme.variables);
+			// 用内联样式收起：主题可能给这个类写了 display，会盖掉 `hidden` 属性，空段落就撑出一段留白。
+			peleNote.style.display = fields.length ? "" : "none";
+			peleNote.textContent = fields.length
+				? t("Not applied to Pele diagrams: ", "对 Pele 布局的图不生效：", "Pele の図には適用されません: ", "Pele 다이어그램에는 적용되지 않음: ") +
+					fields.join(", ")
+				: "";
+		};
+		syncPeleNote();
+
 		let timer = 0;
 		textarea.addEventListener("input", () => {
 			window.clearTimeout(timer);
@@ -665,6 +696,7 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 				status.removeClass("cm-invalid");
 				textarea.removeClass("cm-invalid");
 				theme.variables = result.variables;
+				syncPeleNote();
 				void plugin.saveSettings().then(() => plugin.refreshAll());
 			}, 600);
 		});

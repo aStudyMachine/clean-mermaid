@@ -8,20 +8,22 @@
  * 这个文件因此必须保持「无副作用、无运行时依赖」：它会被纯逻辑模块与单测引用。
  */
 
-import type { DecisionShape, ElkMergeEdges, ElkNodePlacement, LayoutEngine } from "./settings";
+import type { DecisionShape, ElkMergeEdges, ElkNodePlacement } from "./settings";
+import type { LayoutEngine } from "./layout";
 import type { ThemeDefinition } from "./themes";
 
 /**
  * 一次渲染请求。
  *
  * 字段是**能力清单**而不是某个引擎的配置：实现方忽略自己没有对应概念的字段即可
- * （例如换到 Pele 后 `layout` / `elk*` / `decisionShape` 都失去着力点，实现里直接不读）。
+ * （例如 `layout` 为 `pele` 时走宿主内置的 Pele，它不读 `elk*` / `decisionShape`）。
  */
 export interface RenderRequest {
 	/** 源码（已剥掉 `%% cm: %%` 指令）。 */
 	code: string;
 	/** 要注入的主题；`null` 走渲染器自带默认外观（plain 模式）。 */
 	theme: ThemeDefinition | null;
+	/** `pele` 由组合根分给 Pele 引擎，**绝不会以这个值到达 mermaid**（依据见 docs/adr/0006）。 */
 	layout: LayoutEngine;
 	elkMergeEdges: ElkMergeEdges;
 	elkNodePlacement: ElkNodePlacement;

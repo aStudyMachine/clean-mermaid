@@ -38,8 +38,11 @@ parallel checks and fits the two decision diamonds to their labels.
 
 - **Every ` ```mermaid ` block is rendered by this plugin** (reading view and live preview) with a
   clean card: centred diagram, auto-fit to the editor width, subtle border, floating controls.
-- **ELK layout engine by default** — complex flowcharts get the nicer layered layout. Switch to
-  Dagre globally or per diagram when you prefer it.
+- **ELK layout by default** — complex flowcharts get the nicer layered layout. Switch to
+  Dagre or Pele globally or per diagram when you prefer it.
+- **Pele, the renderer built into Obsidian 1.15+** — pick it as the layout for any diagram, or for
+  all of them, to get the same arrangement Obsidian draws itself. The card keeps every feature;
+  theme colours are matched approximately.
 - **Auto-fit & centre** — diagrams scale with the pane width and are capped to a share of the
   viewport height, so a huge diagram never takes over the note.
 - **Zoom & pan** — `Ctrl/Cmd + scroll` zooms around the pointer (10 %–800 %), drag to pan a
@@ -93,7 +96,7 @@ flowchart TD
 | Reset to auto-fit | `Reset zoom` in the `⋯` menu, or click the zoom badge in the corner (the gesture can be given back to double-click in the settings) |
 | Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, show as source code, layout, reset |
 | Show as source code | In Live Preview, edit the Mermaid block in place. Move the cursor outside the block to see the diagram again. In Reading view, select or copy the source and click **Show as diagram** to return. |
-| Layout | Choose **ELK** or **Dagre** for this diagram. The choice is saved in plugin settings, leaving the note untouched. **Follow default** restores the diagram's `cm:layout` directive or the global layout. |
+| Layout | Choose **ELK**, **Dagre** or **Pele** for this diagram. The choice is saved in plugin settings, leaving the note untouched. **Follow default** restores the diagram's `cm:layout` directive or the default layout. |
 
 The **Layout** menu is available on fenced Mermaid blocks in notes when their source location can be
 identified. Reselect the layout if you rename the note or edit the diagram source.
@@ -114,14 +117,15 @@ flowchart LR
 | Directive | Effect |
 | --- | --- |
 | `%% cm:theme=<id> %%` | Use a built-in or custom theme for this diagram only |
-| `%% cm:layout=elk\|dagre %%` | Override the layout engine for this diagram only |
+| `%% cm:layout=elk\|dagre\|pele %%` | Override the layout for this diagram only |
 | `%% cm:plain %%` | Render this diagram with mermaid's stock look (no card, no toolbar) |
 
 Your own `%%{init: ...}%%` directive always wins over what the plugin injects.
 
 Decision nodes (`A{...}`) are drawn as a diamond sized to their label rather than mermaid's default
 **square**. Switch *Settings → Rendering → Decision node shape* back to "mermaid square" if you want
-the stock geometry; `%% cm:plain %%` blocks always use it.
+the stock geometry; `%% cm:plain %%` blocks always use it. Diagrams using the Pele layout keep Pele's
+own diamond.
 
 ## Settings
 
@@ -129,7 +133,7 @@ the stock geometry; `%% cm:plain %%` blocks always use it.
 | --- | --- |
 | Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
 | Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
-| Layout | Layout engine (ELK/Dagre), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
+| Layout | Default layout (ELK/Dagre/Pele), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |
 | Rendering | Enable Clean Mermaid rendering, render as image, `%% cm: %%` directives, decision node shape (compact diamond / mermaid square) |
 | Export | PNG resolution (1×/2×/3×), PNG background (theme/transparent) |
@@ -144,6 +148,11 @@ the stock geometry; `%% cm:plain %%` blocks always use it.
 - **Desktop only.** Obsidian mobile does not load the plugin; exports always use the browser
   download.
 - **Obsidian version.** Requires Obsidian 1.14.4 or newer.
+- **Pele needs Obsidian 1.15+.** Pele is the renderer Obsidian started bundling in 1.15. On older
+  versions the Pele option is greyed out and those diagrams use the default layout. Pele diagrams
+  follow the Pele that ships with your Obsidian, so an app update can change how they look. Theme
+  colours are an approximate match, and `$$` math formulas are not supported under Pele (switch
+  that diagram to ELK or Dagre).
 - **Bundled renderer.** The plugin ships its own renderer, so it does not depend on the Mermaid
   version bundled with Obsidian; that makes `main.js` larger than a typical plugin (a few MB).
 - **Disabling** the plugin restores Obsidian's own Mermaid rendering and leaves nothing behind.

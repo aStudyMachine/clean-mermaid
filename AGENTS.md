@@ -6,11 +6,11 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
 文档地图（改动前先读对应那份，避免重复劳动）：
 [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) / [README.ja.md](README.ja.md) / [README.ko.md](README.ko.md) 特性与用法 ·
 [CONTRIBUTING.md](CONTRIBUTING.md) 环境、目录结构、实现约定、手动验收清单 ·
-[GLOSSARY.md](GLOSSARY.md) 卡片 / 画布 / 展开查看 / plain 块等术语的唯一口径（含「不要用哪个词」） ·
+[GLOSSARY.md](GLOSSARY.md) 卡片 / 画布 / 布局 / 展开查看 / plain 块等术语的唯一口径（含「不要用哪个词」） ·
 [docs/adr/](docs/adr/) 难反转、后来者会问「为什么这么干」的决策记录 ·
 [docs/obsidian-internals.md](docs/obsidian-internals.md) 动渲染 / 主题 / 接管前必读的逆向结论 ·
 [docs/agent-lessons.md](docs/agent-lessons.md) 跨会话踩坑经验与对策（agent 共识，补录规则见文内） ·
-[docs/pele-migration.md](docs/pele-migration.md) 用 Pele 替换内置 mermaid 的调研与迁移规划（**未动工**，动渲染层前先读） ·
+[docs/pele-migration.md](docs/pele-migration.md) 用 Pele 整体替换内置 mermaid 的调研与实测数据（**整体替换已搁置**；按图可选 Pele 的取舍见 ADR 0006），动渲染层前先读 ·
 [CHANGELOG.md](CHANGELOG.md) 版本变更记录（发版时补条目） ·
 [TODO.md](TODO.md) 当前待办（完成即删）
 
@@ -29,6 +29,15 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   try/catch 是必要的兜底，保留它。
 - **自带运行时**：插件用自己打包的 mermaid，全局 `mermaid.initialize` 只在首次渲染前调用一次；
   按图配置全部通过注入 `%%{init: …}%%` 指令实现。多条 init 指令深合并、**后出现者覆盖先出现者**。
+- **`pele` 是第三个布局值，选它的图交给宿主内置的 Pele**：Obsidian 1.15 起官方用 Pele 渲染 Mermaid；
+  插件不自带 Pele，`main.ts` 在后台 `await loadMermaid()` 之后读全局 `pele`，交给 `src/pele-runtime.ts`。
+  取舍（为什么是布局值而不是独立维度、为什么不自带、为什么不在 Pele 下排公式）与后果见
+  [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md)。
+- **`pele` 绝不能漏给 mermaid**：mermaid 12 对未注册的布局名只告警一声然后回落 dagre，而我们把它的
+  `logLevel` 压到了 `fatal` —— 漏过去就是「选了 Pele 却静默拿到 Dagre」，验证页和肉眼都容易放过。
+  分流只在 `src/renderer.ts`；合法取值与解析规则（单图选择 > 指令 > 默认布局、plain 块、没有 Pele 的
+  宿主上回落）只在 `src/layout.ts`。Pele 下主题是近似映射（`src/pele-theme.ts`：`themeVariables` →
+  `--pele-*`），「判断节点形状」不生效，`$$` 公式会报错卡片。
 - **节点观感由注入指令里的 `look: "classic"` 决定**：mermaid 12 每个图种段自带 `look: "neo"`（节点投影 +
   被硬编码抬高的内边距），`buildInitConfig` 注入**顶层** `look` 一条就能全图种关掉；同一处还把
   `state` / `flowchart` 的 `minNodeWidth` 放开到 0、`wrappingWidth` 放宽到 400，让节点贴着文字量尺寸。
@@ -40,9 +49,9 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   门控与四条逆向结论见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
 - **只声明桌面**：`manifest.json` 的 `isDesktopOnly` 为 `true`，导出（`src/export.ts`）一律走浏览器下载，
   不要再加移动端分支或移动端文案 —— 真机从未实测。
-- **Obsidian 1.15 已把官方 mermaid 换成 Pele**（2026-10-22 catalyst changelog；本机 `obsidian-1.14.5.asar`
-  已分发 `lib/pele.min.js` 但未启用）。这意味着「自带 mermaid 12 + ELK」的相对优势有保质期；换不换、
-  什么时候换的实测数据与分阶段方案在 [docs/pele-migration.md](docs/pele-migration.md)，动渲染层前先读它。
+- **Obsidian 1.15 已把官方 mermaid 换成 Pele**（1.15.0 于 2026-11-02 发布；`lib/pele.min.js` 在 1.14.5
+  的包里就已随包分发）。这意味着「自带 mermaid 12 + ELK」的相对优势有保质期；整体替换的实测数据与
+  分阶段方案在 [docs/pele-migration.md](docs/pele-migration.md)，动渲染层前先读它。
 - **兼容口径按实测写**：`minAppVersion` 取唯一实测过的 Obsidian 版本（现 1.14.4），因为接管依赖未公开的
   选择器与钩子；要下调它先用 `scripts/scan-asar.mjs --allow-stale` 复核目标版本，再看 `docs/obsidian-internals.md`。
 - **本机运行版本 ≠ 安装目录版本**：Windows 自动更新把新包下到 `%APPDATA%\obsidian\obsidian-<版本>.asar`
@@ -90,14 +99,15 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   设置项「判断节点形状」可整体退回原生正方形，`%% cm:plain %%` 恒用原生。别把它扩大成第二类改写。
 - 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)` 或 `pick(language, …)`（`src/i18n.ts`）；已渲染卡片靠 signature 里的语言字段触发重建来换文案，命令面板条目在语言变更时重新注册。
 - **图标按钮的悬浮提示只走 `setTooltip(el, 文案)`，绝不同时写 `title`**：Obsidian 按 `aria-label`（`setTooltip` 写的就是它）渲染自己的气泡，浏览器又为 `title` 弹一个原生提示，结果同一个按钮上叠着两个气泡。多态按钮（查看器的自适应开关）换文案也只改 `aria-label`。
-- 会被单测导入的模块不要在运行时 `import "obsidian"`（该包只有类型声明 `"main": ""`，离开 Obsidian 无法解析）；纯逻辑留在 `directives.ts` / `decision-shape.ts` / `fit.ts` / `themes.ts` / `i18n.ts` / `serial-queue.ts`。
+- 会被单测导入的模块不要在运行时 `import "obsidian"`（该包只有类型声明 `"main": ""`，离开 Obsidian 无法解析）；纯逻辑留在 `directives.ts` / `decision-shape.ts` / `fit.ts` / `layout.ts` / `themes.ts` / `pele-theme.ts` / `i18n.ts` / `serial-queue.ts`。
   也别假设 `window` / `navigator` 一定在 —— vitest 跑在 `node` 环境，取浏览器语言这类回落要先
   `typeof window === "undefined"` 兜底；同理，单测替换浏览器对象时要挂在**运行时代码实际读取的那个对象**上
   （读 `window.navigator` 就替身 `window`），挂错位置会让「不存在」被当成「取到了空值」继续往下走。
-- **渲染器只在 `mermaid-runtime.ts` 里 import**。上层（`block.ts` / `export.ts` / `viewer.ts` / `tests/browser/*`）一律走
-  `renderer.ts`（引擎选择）与 `render-engine.ts`（类型契约）；SVG 字符串的通用处理放 `svg-utils.ts`。
+- **mermaid 只在 `mermaid-runtime.ts` 里 import，Pele 则不 import 任何包**（宿主全局 `pele` 只由 `main.ts` 在
+  `loadMermaid()` 之后读出并交给 `pele-runtime.ts`）。上层（`block.ts` / `export.ts` / `viewer.ts` / `tests/browser/*`）一律走
+  `renderer.ts`（按 `layout` 分流）与 `render-engine.ts`（类型契约）；SVG 字符串的通用处理放 `svg-utils.ts`。
   这是换渲染器（见 [docs/pele-migration.md](docs/pele-migration.md)）能只改一个实现文件的前提，
-  不要为了少写一个文件又把 `import mermaid` 或 `normalizeSvg` 搬回上层。
+  不要为了少写一个文件又把 `import mermaid`、读 `window.pele` 或 `normalizeSvg` 搬回上层。
 - **mermaid 版本已固定，升级版本需先在本地验证渲染行为再提交（四套主题着色、ELK/Dagre 差异、指令合并优先级）**；
   升级还会在构建期直接报 `Could not resolve "mermaid/dist/chunks/mermaid.core/chunk-<hash>.mjs"` ——
   那是判断节点形状补丁依赖的内部 chunk 文件名，**解析失败要当真**，重新核对 `docs/obsidian-internals.md`
@@ -109,16 +119,20 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
 
 - `npm run build`：类型检查（src + tests）+ 生产构建
 - `npm test`：vitest 单测，只覆盖无 Obsidian 依赖的纯模块（`directives` / `decision-shape` / `fit` /
-  `themes` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
-- `npm run test:browser`：构建并托管 `tests/browser/` 的两个真实渲染验证页（主题 × 布局、主题与缓存
-  不变量），升级 mermaid 前必跑
+  `layout` / `themes` / `pele-theme` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
+- `npm run test:harness`：用无头 Chrome / Edge 跑 `tests/browser/` 的三张真实渲染验证页（主题 × 布局、
+  主题与缓存不变量、Pele 布局），任一检查不过就返回非零退出码；升级 mermaid、改 `renderer.ts` /
+  `mermaid-runtime.ts` / `pele-*.ts` 前必跑。`pele.html` 依赖 `npm run extract-pele` 从本机 Obsidian 1.15+
+  提取的 Pele（缺文件时自动提取）。要目检观感再用 `npm run test:browser` 起本地服务打开页面。
 - README 对比图由维护者本机生成。下载 [Obsidian 1.14.4 官方发行包](https://github.com/obsidianmd/obsidian-releases/releases/tag/v1.14.4)
   中的 `obsidian-1.14.4.asar.gz` 并解压，然后运行
   `npm run extract-mermaid -- --allow-stale "<obsidian-1.14.4.asar>"`，将内置的 Mermaid 11.13.0 提取到
   `tests/browser/obsidian-mermaid.min.js`（已 gitignore）。运行 `npm run shots`，打开它给出的插件和原生两个
   捕获页，等两种语言的 PNG 写入 `images/`。原生侧固定使用切换 Pele 前的 Obsidian 1.14.4。
 - `npm run verify:takeover`：把接管依赖的 Obsidian 侧事实（阅读视图后处理器排序、实时预览硬编码
-  mermaid、`docViewUpdate` 钩子、信任键、图片灯箱、内置 mermaid 版本）逐条对着 asar 断言，输出 PASS/FAIL
+  mermaid、`docViewUpdate` 钩子、信任键、图片灯箱、内置 mermaid 版本；1.15+ 另有 Pele 的入口、脚本
+  加载方式（非 module，全局 `pele` 才读得到）、消毒口径与 `--pele-*` 配色变量）逐条对着 asar 断言，
+  输出 PASS/FAIL
   （`scripts/verify-takeover.mjs` 里的清单与 [docs/obsidian-internals.md](docs/obsidian-internals.md) 一一对应）。
   **升级 Obsidian 后先跑它**：任一项 FAIL 就说明某条逆向结论作废，按文档重新检索后再动接管。
 - `npm run deploy -- <库名> [<库名> …]`：一键跑「单测 → 构建 → 拷贝产物」，库名由 Obsidian 自己的

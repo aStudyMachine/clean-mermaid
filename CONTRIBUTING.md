@@ -20,11 +20,15 @@ npm test           # unit tests (vitest, no Obsidian needed)
 npm run test:watch # re-run affected tests on change
 ```
 
-Browser harnesses (real mermaid rendering, needs a browser, not Obsidian):
-`npm run test:browser` builds `tests/browser/*.js` and serves them — open
-`http://localhost:8787/render.html` (4 themes × 2 layouts + directive precedence) and
-`http://localhost:8787/cache.html` (theme/cache invariants). Run these before merging a mermaid
-version bump.
+Browser harnesses (real rendering, needs a browser, not Obsidian): `npm run test:harness` builds
+`tests/browser/*.js`, runs the three pages in headless Chrome or Edge and fails on any broken check —
+`render.html` (4 themes × 2 layouts + directive precedence, the bundled mermaid path),
+`cache.html` (theme/cache invariants) and `pele.html` (the Pele layout; it needs the Pele extracted
+from a local Obsidian 1.15+, which `npm run extract-pele` provides and the runner does by itself
+when the file is missing). To look at the output by eye, `npm run test:browser` serves the same pages
+at `http://localhost:8787/`. Run them before merging a mermaid version bump or any change to
+`src/renderer.ts`, `src/pele-*.ts` or `src/mermaid-runtime.ts`. The Pele page uses the extracted
+Pele and a DOMPurify stand-in for the host sanitizer; it does not replace desktop acceptance.
 
 One-command deploy: unit tests → build → copy the artifacts into the vaults you name. **Never hardcode
 a vault path.** Vault names are resolved through Obsidian's own registry (`%APPDATA%/obsidian/obsidian.json`
@@ -51,7 +55,7 @@ into a committed file.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/main.ts` | Plugin entry: registers the `mermaid` code block processor (`sortOrder -100`), the live preview extension, commands, appearance listener |
+| `src/main.ts` | Plugin entry: registers the `mermaid` code block processor (`sortOrder -100`), the live preview extension, commands, appearance listener; probes the host's Pele in the background after `loadMermaid()` |
 | `src/block.ts` | One rendered block: card DOM, zoom/pan state machine, `ResizeObserver`, exports |
 | `src/directives.ts` | `%% cm: ... %%` directive parsing (pure string logic, unit-tested) |
 | `src/decision-shape.ts` | Decision node diamond geometry (pure math, unit-tested) — the compact diamond that replaces mermaid's square one |
@@ -59,10 +63,14 @@ into a committed file.
 | `src/livepreview.ts` | Live preview takeover (Obsidian hard-codes mermaid rendering there, so the rendered widget is replaced) |
 | `src/mermaid-runtime.ts` | Bundled mermaid runtime: init config, `%%{init}%%` injection, decision-node shape patch, LRU cache. The **only** file that imports `mermaid` |
 | `src/render-engine.ts` | Render-engine contract (types + `RenderEngine` interface). No runtime imports, so pure modules and unit tests can depend on it |
-| `src/renderer.ts` | Composition root: picks the engine the rest of the plugin talks to. Swapping the renderer changes this file plus one implementation |
+| `src/layout.ts` | Single source of the valid layout values (`elk` / `dagre` / `pele`) and `resolveLayout()`: priority (per-diagram choice > directive > default layout), plain blocks, and the fallback on a host without Pele (pure, unit-tested) |
+| `src/renderer.ts` | Composition root: routes each request — `elk` / `dagre` to the bundled mermaid, `pele` to the host Pele. `pele` must never reach mermaid, which only warns and then silently falls back to dagre |
+| `src/pele-runtime.ts` | Pele `RenderEngine` for `layout: "pele"`: LRU cache, resolved `--pele-*` variables baked into the SVG root, sanitisation hook and cache invalidation. Imports no Pele package: the host global `pele` is handed in by `main.ts` after `loadMermaid()` |
+| `src/pele-theme.ts` | Approximate `themeVariables` → `--pele-*` mapping, including the overrides written in the diagram source (pure, unit-tested) |
+| `src/pele-types.ts` | Minimal contract for the host's global Pele — `Window.pele` is not in the `obsidian` typings |
 | `src/serial-queue.ts` | Serial promise queue for Mermaid rendering and plugin settings writes (unit-tested) |
 | `src/diagram-layout.ts` | Identifies Mermaid fences across Reading view and Live Preview for saved layout preferences (unit-tested) |
-| `src/svg-utils.ts` | Engine-agnostic SVG handling: `data:` URL conversion, pixel-size normalisation, `max-width` removal |
+| `src/svg-utils.ts` | Engine-agnostic SVG handling: `data:` URL conversion, pixel-size normalisation, `max-width` removal, horizontal re-centring of Pele output |
 | `src/themes.ts` | Built-in themes, custom theme parsing/validation, theme resolution for light/dark |
 | `src/fit.ts` | Pure auto-fit math (easy to unit test — no Obsidian dependency) |
 | `src/viewer.ts` | Expanded modal viewer (viewport-sized, drag-resizable, adaptive fit; zoom, pan, pinch, export) |
@@ -71,14 +79,17 @@ into a committed file.
 | `src/i18n.ts` | Language detection (`auto` follows Obsidian) and label selection for English, Simplified Chinese, Japanese and Korean |
 | `src/settings.ts` | Settings model + settings tab (custom theme JSON editor, UI language option) |
 | `styles.css` | All styles, namespaced with the `cm-` prefix; light/dark via `body.theme-dark` |
-| `tests/` | Vitest unit tests for the pure modules (`directives.ts`, `diagram-layout.ts`, `decision-shape.ts`, `fit.ts`, `themes.ts`, `i18n.ts`, `hints.ts`, `serial-queue.ts`, `scripts/resolve-vault.mjs`) |
-| `tests/browser/` | Browser harnesses for real mermaid rendering (theme × layout output, theme/cache invariants), plus the README capture harness (`capture-*`, `native-config.ts`) — maintainer-local asset tooling, not part of the contribution flow |
+| `tests/` | Vitest unit tests for the pure modules (`directives.ts`, `diagram-layout.ts`, `decision-shape.ts`, `fit.ts`, `layout.ts`, `pele-theme.ts`, `themes.ts`, `i18n.ts`, `hints.ts`, `serial-queue.ts`, `scripts/resolve-vault.mjs`) |
+| `tests/browser/` | Browser harnesses for real rendering (theme × layout output, theme/cache invariants, the Pele layout), plus the README capture harness (`capture-*`, `native-config.ts`) — maintainer-local asset tooling, not part of the contribution flow |
 | `images/` | The README comparison PNGs, generated by that harness. The Chinese README uses the `-zh-` files. The English, Japanese and Korean READMEs use the `-en-` files. Re-run `npm run shots` for **both image sets** when the examples change |
 | `scripts/extract-obsidian-mermaid.mjs` | Pulls the mermaid build Obsidian ships out of its asar, for the "native" side of the README comparison — maintainer-local, see `AGENTS.md` |
-| `scripts/obsidian-asar.mjs` | Shared asar locator for the two scripts below: defaults to the asar the app actually runs and refuses a stale one (`--allow-stale` overrides) |
+| `scripts/extract-obsidian-pele.mjs` | Pulls Pele out of the Obsidian 1.15+ asar for the `pele.html` harness page — maintainer-local; the output is git-ignored and never bundled |
+| `scripts/run-harness.mjs` | Headless runner for the three harness pages behind `npm run test:harness`: builds them, serves them, reads `window.__cm*Results` back and sets the exit code |
+| `scripts/obsidian-asar.mjs` | Shared asar locator for the asar scripts: defaults to the asar the app actually runs and refuses a stale one (`--allow-stale` overrides) |
 | `scripts/deploy.mjs` | One-command deploy: tests → build → copy the three artifacts into one or more named vaults (`--no-check`, `--restart`) |
 | `scripts/resolve-vault.mjs` | Vault name ↔ path resolution via Obsidian's registry (pure matching kept separate from file reads, so it is unit-testable) |
 | `scripts/scan-asar.mjs` | Re-checks the Obsidian internals behind `docs/obsidian-internals.md` after an upgrade |
+| `scripts/verify-takeover.mjs` | Asserts, item by item, the Obsidian-side facts the takeover and the Pele layout depend on; run it after an Obsidian upgrade |
 | `env.example` | Template for `.local/.env` — where each machine records its own paths as key–value pairs (never committed) |
 
 ## Guidelines
@@ -93,9 +104,15 @@ into a committed file.
   `main.ts` and `settings.ts` are the ones bound to Obsidian.
 - The render cache key and the card signature must cover **every** input that changes the SVG —
   theme *content* (`themeIdentity`, not the theme id), layout, ELK options, the diagram source, and
-  the appearance in plain mode. A narrower key silently replays a stale diagram.
+  the appearance in plain mode. A narrower key silently replays a stale diagram. The Pele engine
+  keys on the theme identity (the appearance in plain mode), the source and a revision counter that
+  `invalidatePele()` bumps whenever the appearance or the fonts change.
 - Do not patch globals (no `window.mermaid` swapping, no global `mermaid.initialize` side effects);
-  per-diagram configuration is injected as a directive instead.
+  per-diagram configuration is injected as a directive instead. Pele is only ever read: the plugin
+  calls `window.pele.render()` per render and never touches the host's shared config or registries.
+- `pele` is a layout value like `elk` and `dagre`, but it must be routed to the Pele engine before it
+  can reach mermaid (see `src/renderer.ts`): mermaid warns about an unknown layout name and then
+  silently falls back to dagre, and the plugin silences that warning.
 - No local machine paths, vault names or personal data in any committed file.
 
 ## Commits & pull requests
@@ -166,10 +183,10 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
    native undo works, and move the cursor outside the block to check that the diagram returns.
    Choose *Layout → Dagre* for one diagram and check that its other open view updates. A second
    diagram with identical code must keep its own layout. Reload the plugin and check that the choice
-   persists, then choose *Follow default* to restore the directive or global layout. The note must
+   persists, then choose *Follow default* to restore the directive or default layout. The note must
    retain its original contents. Repeat on an indented fence and on a diagram within a list item.
-9. `%% cm:theme=neutral %%`, `%% cm:layout=dagre %%` and `%% cm:plain %%` behave as documented and
-   never show up in the rendered diagram.
+9. `%% cm:theme=neutral %%`, `%% cm:layout=dagre %%`, `%% cm:layout=pele %%` and `%% cm:plain %%`
+   behave as documented and never show up in the rendered diagram.
 10. Custom themes: invalid JSON is rejected and keeps the previous value; valid JSON applies
     immediately. Deleting a custom theme that is currently selected makes the three theme dropdowns
     fall back to the built-in default.
@@ -184,20 +201,30 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     `classDef` fill/stroke still applies. *Settings → Rendering → Decision node shape* switches
     between the compact diamond and mermaid's square one and re-renders existing cards; `%% cm:plain %%`
     blocks keep mermaid's square diamond regardless of that setting.
-15. Discoverability: the very first card rendered after installing shows a one-off notice that a
+15. Pele layout (needs Obsidian 1.15+): choose *Layout → Pele* for a flowchart. It is drawn with
+    Pele's own arrangement — decision diamonds keep Pele's 1.6:1 shape whatever *Decision node
+    shape* says — and zoom, the expanded view, PNG/SVG export, copy image and copy source all work
+    on it, in Reading view and in Live Preview. `%% cm:layout=pele %%` and picking Pele as *Default
+    layout* in settings give the same drawing; switching the appearance or the theme re-colours it; a `$$`
+    formula shows an error card pointing to ELK / Dagre, and a syntax error shows Pele's line
+    number. With *Default layout* set to Pele, open a note fresh in both views: the diagrams come up
+    as Pele straight away. Reload the plugin and check that a per-diagram Pele choice persists.
+    Where an Obsidian without Pele is available (1.14.x), check that *Pele* is greyed out in the
+    menu and that a saved Pele choice falls back to the default layout with a one-time notice.
+16. Discoverability: the very first card rendered after installing shows a one-off notice that a
     double-click opens the diagram expanded (it does not repeat); until a diagram has been expanded,
     hovering a card shows the *Double-click the diagram to expand* label left of the toolbar buttons
     (truncated in a very narrow pane), expanding any diagram removes the label from every card, and
     the `⤢` tooltip stays the plain action name.
     Setting *Double-click action* to anything else stops the label from rendering; changing that
     setting updates the label on cards that are already on screen immediately, without a reload.
-16. Icon buttons show exactly one tooltip bubble: check `⋯`, `⤢`, the zoom badge and every button in
+17. Icon buttons show exactly one tooltip bubble: check `⋯`, `⤢`, the zoom badge and every button in
     the expanded viewer. Two stacked bubbles mean the element carries both `aria-label` and `title`
     (Obsidian renders the former, the browser adds one for the latter).
-17. Inline links: with *Render as image* off, a flowchart node carrying `click A "https://example.com"`
+18. Inline links: with *Render as image* off, a flowchart node carrying `click A "https://example.com"`
     opens that URL, including after zooming and panning the card (pointer capture must not swallow the
     click). Single-click and right-click still must not open Obsidian's image lightbox.
-18. `git status` and a text search confirm no vault paths, tokens or personal data are staged.
+19. `git status` and a text search confirm no vault paths, tokens or personal data are staged.
 
 ## Reporting issues
 

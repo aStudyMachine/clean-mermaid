@@ -1,8 +1,9 @@
 # Third-party licenses
 
-The plugin's `main.js` is a single bundled file: it contains **mermaid 12.1.0** and the 62 runtime
-packages mermaid pulls in, all compiled in. Their licenses are listed here. This plugin's own source
-is [MIT](LICENSE); nothing below is re-licensed by it.
+The plugin's `main.js` is a single bundled file: it contains **mermaid 12.1.0**, the 62 runtime
+packages mermaid pulls in and the plugin's own two runtime dependencies (`json5`, `yaml`), all
+compiled in. Their licenses are listed here. This plugin's own source is [MIT](LICENSE); nothing
+below is re-licensed by it.
 
 ## mermaid — MIT
 
@@ -113,6 +114,7 @@ own npm tarball (`node_modules/<name>/LICENSE` after `npm install`).
 | `elkjs` | 0.9.3 | **EPL-2.0** | <https://github.com/kieler/elkjs> |
 | `es-toolkit` | 1.52.0 | MIT | <https://github.com/toss/es-toolkit> |
 | `internmap` | 2.0.3 | ISC | <https://github.com/mbostock/internmap> |
+| `json5` | 2.2.3 | MIT | <https://github.com/json5/json5> |
 | `katex` | 0.16.47 | MIT | <https://github.com/KaTeX/KaTeX> |
 | `khroma` | 2.1.0 | MIT | <https://github.com/fabiospampinato/khroma> |
 | `layout-base` | 1.0.2 | MIT | <https://github.com/iVis-at-Bilkent/layout-base> |
@@ -123,9 +125,15 @@ own npm tarball (`node_modules/<name>/LICENSE` after `npm install`).
 | `stylis` | 4.4.0 | MIT | <https://github.com/thysultan/stylis.js> |
 | `ts-dedent` | 2.3.0 | MIT | <https://github.com/tamino-martinius/node-ts-dedent> |
 | `uuid` | 14.0.2 | MIT | <https://github.com/uuidjs/uuid> |
+| `yaml` | 2.9.1 | ISC | <https://github.com/eemeli/yaml> |
 
 ## Not distributed with the plugin
 
 `tests/browser/obsidian-mermaid.min.js` is mermaid 11.13.0 extracted from a locally installed
 Obsidian by `scripts/extract-obsidian-mermaid.mjs`, purely so the README comparison shows what
 Obsidian really renders. It is git-ignored, never shipped, and stays on your machine.
+
+`tests/browser/obsidian-pele.min.js` is Pele extracted the same way from a locally installed
+Obsidian 1.15+ by `scripts/extract-obsidian-pele.mjs`, purely for the `pele.html` browser harness.
+It is git-ignored and never shipped. The plugin's Pele layout does not bundle Pele either: it calls
+the copy built into the user's own Obsidian at runtime.

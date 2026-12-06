@@ -1,4 +1,13 @@
-import { getLanguage, MarkdownPostProcessorContext, Notice, Plugin, type TFile } from "obsidian";
+import {
+	getLanguage,
+	loadMermaid,
+	MarkdownPostProcessorContext,
+	Notice,
+	Plugin,
+	requireApiVersion,
+	sanitizeHTMLToDom,
+	type TFile,
+} from "obsidian";
 import { CleanMermaidBlock } from "./block";
 import { findDiagramFence, indexDiagramFences, type DiagramIdentity } from "./diagram-layout";
 import { markViewerHintAnnounced, viewerHintAnnounced, viewerOpened } from "./hints";
@@ -6,7 +15,9 @@ import { pick, resolveLanguage, type Language, type Translation } from "./i18n";
 import { createLivePreviewExtension } from "./livepreview";
 import { createSerialQueue } from "./serial-queue";
 import { repairThemeReferences } from "./themes";
-import { CleanMermaidSettingTab, DEFAULT_SETTINGS, migrateSettings, type CleanMermaidSettings, type LayoutEngine } from "./settings";
+import { CleanMermaidSettingTab, DEFAULT_SETTINGS, migrateSettings, type CleanMermaidSettings } from "./settings";
+import { isLayoutEngine, type LayoutEngine, type PeleAvailability } from "./layout";
+import { initializePele, invalidatePele, registerPeleProbe } from "./renderer";
 
 /**
  * Clean Mermaid —— 把每个 ```mermaid 代码块渲染成一张干净的卡片：
@@ -16,6 +27,9 @@ export default class CleanMermaidPlugin extends Plugin {
 	settings: CleanMermaidSettings = structuredClone(DEFAULT_SETTINGS);
 	warnedAboutRenderFailure = false;
 	warnedAboutRenderingConflict = false;
+	private warnedAboutPeleFallback = false;
+	/** 宿主 Pele 的可用性：决定「Pele」置灰与否，以及 `pele` 选择要不要回落（见 `resolveLayout`）。 */
+	private peleAvailability: PeleAvailability = "unavailable";
 	/** 本次会话已经做过「双击展开」的一次性提示，避免同屏多张卡片各弹一次。 */
 	private viewerHintShown = false;
 
@@ -28,8 +42,25 @@ export default class CleanMermaidPlugin extends Plugin {
 	/** 当前开着「更多操作」菜单的卡片；同一时刻只允许一个。 */
 	private openMenuCloser: (() => void) | null = null;
 
+	get pele(): PeleAvailability {
+		return this.peleAvailability;
+	}
+
 	async onload(): Promise<void> {
 		await this.loadSettings();
+
+		// 宿主 Pele 只在 1.15+ 存在。探测放在后台、不阻塞 mermaid 渲染；1.14.x 上连官方渲染器都不去加载。
+		// 落定之前 `pele` 请求会在渲染层等它，所以不会先让 mermaid 白画一遍再换图。
+		const peleHost = requireApiVersion("1.15.0");
+		this.peleAvailability = peleHost ? "pending" : "unavailable";
+		const peleProbe = (peleHost ? this.probePele() : Promise.resolve(false))
+			.catch(() => false)
+			.then((available) => {
+				this.peleAvailability = available ? "available" : "unavailable";
+				return available;
+			});
+		registerPeleProbe(peleProbe);
+		void peleProbe.then(() => this.refreshAll());
 
 		// 阅读视图：在 Obsidian 自带的 mermaid 后处理器之前接管 `mermaid` 代码块语言
 		// （sortOrder -100）。
@@ -60,9 +91,60 @@ export default class CleanMermaidPlugin extends Plugin {
 
 		this.registerCommands();
 
-		// 外观切换（浅色/深色、主题变更）需要重渲染，因为
-		// themeVariables 已经烘进 SVG 里了。
-		this.registerEvent(this.app.workspace.on("css-change", () => this.refreshAll()));
+		// 外观切换（浅色/深色、主题变更）需要重渲染，因为主题色已经烘进 SVG 里了。
+		this.registerEvent(this.app.workspace.on("css-change", () => this.refreshAppearance()));
+		// Pele 按字体量文字宽度：网络字体晚一步加载完，之前量的尺寸就作废了。只动过 Pele 的会话才重绘。
+		const fontsChanged = (): void => {
+			if (invalidatePele()) {
+				this.refreshAll();
+			}
+		};
+		document.fonts.addEventListener("loadingdone", fontsChanged);
+		this.register(() => document.fonts.removeEventListener("loadingdone", fontsChanged));
+	}
+
+	/** 等宿主把 Pele 脚本加载完并交出全局 `pele`；拿不到就返回 false，插件其余功能照常。 */
+	private async probePele(): Promise<boolean> {
+		try {
+			await loadMermaid();
+		} catch (error) {
+			console.warn("[clean-mermaid] could not load the host Pele", error);
+			return false;
+		}
+		const pele = window.pele;
+		if (!pele) {
+			return false;
+		}
+		initializePele(pele, (svg) => {
+			const root = sanitizeHTMLToDom(svg).querySelector("svg");
+			if (!root) {
+				throw new Error("Pele returned an invalid SVG");
+			}
+			return new XMLSerializer().serializeToString(root);
+		});
+		return true;
+	}
+
+	/** 外观变了：Pele 的颜色和文字宽度都烘在结果里，先让它的缓存失效再重绘。 */
+	private refreshAppearance(): void {
+		invalidatePele();
+		this.refreshAll();
+	}
+
+	/** 想用 Pele 但当前宿主没有：图按默认布局画，每个会话提示一次。 */
+	notePeleFallback(): void {
+		if (this.warnedAboutPeleFallback) {
+			return;
+		}
+		this.warnedAboutPeleFallback = true;
+		new Notice(
+			this.t(
+				"Clean Mermaid: this Obsidian version has no Pele, so those diagrams use the default layout.",
+				"Clean Mermaid：当前 Obsidian 版本不支持 Pele，已按默认布局渲染。",
+				"Clean Mermaid: この Obsidian には Pele がないため、該当する図は既定のレイアウトで描画します。",
+				"Clean Mermaid: 이 Obsidian 버전에는 Pele가 없어 해당 다이어그램을 기본 레이아웃으로 그립니다.",
+			),
+		);
 	}
 
 	identifyDiagram(file: TFile, markdown: string, line: number, source: string, endLine = line): DiagramIdentity | undefined {
@@ -75,7 +157,7 @@ export default class CleanMermaidPlugin extends Plugin {
 
 	getDiagramLayout({ file, id }: DiagramIdentity): LayoutEngine | undefined {
 		const layout = this.settings.diagramLayouts[file.path]?.[id];
-		return layout === "elk" || layout === "dagre" ? layout : undefined;
+		return isLayoutEngine(layout) ? layout : undefined;
 	}
 
 	async setDiagramLayout(identity: DiagramIdentity, layout: LayoutEngine | undefined): Promise<void> {

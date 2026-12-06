@@ -9,8 +9,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "node tests/browser/build.mjs && node tests/browser/serve.mjs",
+    "test:harness": "node scripts/run-harness.mjs",
     "shots": "node tests/browser/build.mjs capture && node tests/browser/capture-server.mjs",
     "extract-mermaid": "node scripts/extract-obsidian-mermaid.mjs",
+    "extract-pele": "node scripts/extract-obsidian-pele.mjs",
     "verify:takeover": "node scripts/verify-takeover.mjs",
     "deploy": "node scripts/deploy.mjs"
   },
@@ -25,13 +27,16 @@
   "license": "MIT",
   "dependencies": {
     "@codemirror/view": "6.38.6",
-    "mermaid": "12.1.0"
+    "json5": "2.2.3",
+    "mermaid": "12.1.0",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "katex": "^0.18.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "dompurify": "^3.5.1",
     "esbuild": "^0.25.0",
     "obsidian": "^1.13.1",
     "typescript": "^5.7.2",

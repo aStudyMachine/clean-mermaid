@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Clean Mermaid — Pele harness</title>
+		<style>
+			/* 模仿 Obsidian 1.15 把 Pele 变量写在 `body, .mermaid` 上的做法：
+			   插件的 Pele 引擎靠一个带 `.mermaid` 类的隐藏元素读这些值，plain 块继承的也是它们。 */
+			body,
+			.mermaid {
+				--pele-bg: #fffdf5;
+				--pele-fg: #262626;
+				--pele-muted: #6b6b6b;
+				--pele-line: #8a8a8a;
+				--pele-surface: #eef4ff;
+				--pele-surface-alt: #e2e8f0;
+				--pele-border: #94a3b8;
+				--pele-accent: #3b6fd4;
+				--pele-critical: #d9480f;
+				--pele-error: #c92a2a;
+				--pele-font: var(--font-mermaid);
+				--pele-font-mono: var(--font-monospace);
+				--pele-radius: 6px;
+				--pele-title-weight: 600;
+				--pele-heading-weight: 600;
+				--pele-bold-weight: 700;
+				--pele-series-1: #1f77b4;
+				--pele-series-2: #ff7f0e;
+				--pele-series-3: #2ca02c;
+				--pele-series-4: #d62728;
+				--pele-series-5: #9467bd;
+				--pele-series-6: #8c564b;
+				--pele-series-7: #e377c2;
+				--pele-series-8: #7f7f7f;
+				--font-mermaid: "Segoe UI", system-ui, sans-serif;
+				--font-monospace: Consolas, monospace;
+			}
+			body.theme-dark,
+			body.theme-dark .mermaid {
+				--pele-bg: #1b1d23;
+				--pele-fg: #e6e6e6;
+				--pele-surface: #2a2e3a;
+			}
+			body {
+				font-family: system-ui, sans-serif;
+				margin: 24px;
+				background: #f4f4f5;
+			}
+			h1 {
+				font-size: 18px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Clean Mermaid — Pele harness</h1>
+		<div id="out"></div>
+		<!-- npm run extract-pele 从本机 Obsidian 1.15+ 提取；顶层 var pele 成为全局变量。 -->
+		<script src="./obsidian-pele.min.js"></script>
+		<script src="./pele.js"></script>
+	</body>
+</html>
