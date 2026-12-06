@@ -6,33 +6,6 @@ Clean Mermaid renders every ` ```mermaid ` block in Obsidian as a tidy card: whi
 violet nodes, generous whitespace and a floating toolbar — with **ELK layout**, auto-fit, zoom &
 pan, expanded view, PNG/SVG export and themable colours.
 
-## Features
-
-- **Every ` ```mermaid ` block is rendered by this plugin** (reading view and live preview) with a
-  clean card: centred diagram, auto-fit to the editor width, subtle border, floating controls.
-- **ELK layout engine by default** — complex flowcharts get the nicer layered layout. Switch to
-  Dagre globally or per diagram when you prefer it.
-- **Auto-fit & centre** — diagrams scale with the pane width and are capped to a share of the
-  viewport height, so a huge diagram never takes over the note.
-- **Zoom & pan** — `Ctrl/Cmd + scroll` zooms around the pointer (10 %–800 %), drag to pan a
-  zoomed-in diagram. Plain scrolling still scrolls the note.
-- **Image preview** — diagrams are displayed as images, so Obsidian themes and CSS snippets cannot
-  restyle them; what you see is what you export.
-- **Export** — download a 2× PNG, an SVG, or copy the image / the Mermaid source from the `⋯` menu.
-- **Expanded view** (double-click a diagram, or use `⤢` on the card) — opens filling the viewport
-  (92 % × 88 %), with the diagram scaled to fit that window (small diagrams get enlarged, up to
-  800 %); drag-resizable from any edge or corner, re-fitting the diagram whenever the window changes.
-  The toolbar's adaptive-fit button is a **two-state switch** (on / off): while it is on the diagram
-  keeps fitting the window, and any manual zoom or pan flips it off so your zoom is never overwritten;
-  press `0` or click the button again to turn it back on, and double-click anywhere inside the viewer
-  to close it. Pan, wheel/pinch zoom, export.
-- **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
-  as plain Mermaid `themeVariables` JSON, with validation.
-- **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
-- **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
-  menus, viewer and notices. "Auto" follows Obsidian's interface language.
-- **Per-diagram directives** — `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`.
-
 ## Clean Mermaid vs. Obsidian before Pele
 
 Each pair renders the same Mermaid source. Clean Mermaid uses its default **ELK** layout and
@@ -60,6 +33,33 @@ parallel checks and fits the two decision diamonds to their labels.
 | <img src="images/compare-sky-survey-en-plugin.png" alt="Clean Mermaid sky survey flowchart with right-angle connectors and compact decision diamonds" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="Native Obsidian 1.14.4 sky survey flowchart with curved branches and larger decision diamonds" width="360" /> |
 
 [Mermaid source for all examples](tests/browser/capture-diagrams.ts)
+
+## Features
+
+- **Every ` ```mermaid ` block is rendered by this plugin** (reading view and live preview) with a
+  clean card: centred diagram, auto-fit to the editor width, subtle border, floating controls.
+- **ELK layout engine by default** — complex flowcharts get the nicer layered layout. Switch to
+  Dagre globally or per diagram when you prefer it.
+- **Auto-fit & centre** — diagrams scale with the pane width and are capped to a share of the
+  viewport height, so a huge diagram never takes over the note.
+- **Zoom & pan** — `Ctrl/Cmd + scroll` zooms around the pointer (10 %–800 %), drag to pan a
+  zoomed-in diagram. Plain scrolling still scrolls the note.
+- **Image preview** — diagrams are displayed as images, so Obsidian themes and CSS snippets cannot
+  restyle them; what you see is what you export.
+- **Export** — download a 2× PNG, an SVG, or copy the image / the Mermaid source from the `⋯` menu.
+- **Expanded view** (double-click a diagram, or use `⤢` on the card) — opens filling the viewport
+  (92 % × 88 %), with the diagram scaled to fit that window (small diagrams get enlarged, up to
+  800 %); drag-resizable from any edge or corner, re-fitting the diagram whenever the window changes.
+  The toolbar's adaptive-fit button is a **two-state switch** (on / off): while it is on the diagram
+  keeps fitting the window, and any manual zoom or pan flips it off so your zoom is never overwritten;
+  press `0` or click the button again to turn it back on, and double-click anywhere inside the viewer
+  to close it. Pan, wheel/pinch zoom, export.
+- **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
+  as plain Mermaid `themeVariables` JSON, with validation.
+- **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
+- **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
+  menus, viewer and notices. "Auto" follows Obsidian's interface language.
+- **Per-diagram directives** — `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`.
 
 ## Installation
 
