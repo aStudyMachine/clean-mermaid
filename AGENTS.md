@@ -85,8 +85,10 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   感知的变化；无用户可见变化的版本写一句双语「仅内部维护」。模板与细则见
   [.agents/skills/obsidian-plugin-release/SKILL.md](.agents/skills/obsidian-plugin-release/SKILL.md)。
 - **发版顺序是硬门禁**（任何一步不过就别继续）：抬 `manifest.json` / `package.json` /
-  `versions.json` 三处版本并按 `npm install` 同步 lock → 推 dev → 合默认分支并推送 →
-  **对将发布的 commit 跑 `Review branch` 预览，无 Error 级才继续** → dry-run（`publish` 不勾）
+  `versions.json` 三处版本并按 `npm install` 同步 lock → 推 dev →
+  **对 dev HEAD 跑 `Review branch` 预览，无 Error 级才继续**（规则只看文件内容，扫描不过就不合默认分支）→
+  合默认分支并推送 → **断言合并提交与预览提交的文件树一致**（`git diff --stat <预览SHA> <合并提交>`
+  为空；不为空就对合并提交补扫）→ dry-run（`publish` 不勾）
   比对 CI 与本机三个产物的 sha256 逐一相同 → `publish=true` 建 Release 并签 attestation →
   补双语发布说明 → 点「Check for new releases」→ **等该 version 的条目回到 Completed 才算发完**
   （Failed 等于插件在市场搜不到，见「动手前必知的事实」）。`release.yml` 里的「代码侧守卫」是把
