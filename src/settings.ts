@@ -271,42 +271,54 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 						},
 					},
 					{
-						name: t("ELK: merge edges", "ELK：合并连线", "ELK：エッジをまとめる", "ELK: 연결선 합치기"),
+						type: "page",
+						name: t("ELK options", "ELK 专属", "ELK 専用", "ELK 전용"),
 						desc: t(
-							"Merge edges that connect the same node pair. “Mermaid default” leaves the engine's own setting untouched.",
-							"合并连接同一对节点的多条连线；选「Mermaid 默认」则不改动引擎自带设置。",
-							"同じノードの組を結ぶエッジをまとめます。「Mermaid の既定値」を選ぶと、エンジンの設定に従います。",
-							"같은 노드 쌍을 잇는 연결선을 합칩니다. ‘Mermaid 기본값’을 선택하면 엔진 설정을 따릅니다.",
+							"Edge merging and node placement. Only affects diagrams rendered with ELK.",
+							"合并连线与节点排布策略，仅影响按 ELK 渲染的图。",
+							"エッジの統合とノードの配置方式です。ELK で描画される図にのみ影響します。",
+							"에지 합치기와 노드 배치 방식입니다. ELK로 렌더링되는 다이어그램에만 적용됩니다.",
 						),
-						control: {
-							type: "dropdown",
-							key: "elkMergeEdges",
-							options: {
-								default: t("Mermaid default", "Mermaid 默认", "Mermaid の既定値", "Mermaid 기본값"),
-								on: t("Merge edges", "合并", "エッジをまとめる", "연결선 합치기"),
-								off: t("Keep separate", "保持分开", "エッジを分ける", "연결선 따로 표시"),
+						items: [
+							{
+								name: t("ELK: merge edges", "ELK：合并连线", "ELK：エッジをまとめる", "ELK: 연결선 합치기"),
+								desc: t(
+									"Merge edges that connect the same node pair. “Mermaid default” leaves the engine's own setting untouched.",
+									"合并连接同一对节点的多条连线；选「Mermaid 默认」则不改动引擎自带设置。",
+									"同じノードの組を結ぶエッジをまとめます。「Mermaid の既定値」を選ぶと、エンジンの設定に従います。",
+									"같은 노드 쌍을 잇는 연결선을 합칩니다. ‘Mermaid 기본값’을 선택하면 엔진 설정을 따릅니다.",
+								),
+								control: {
+									type: "dropdown",
+									key: "elkMergeEdges",
+									options: {
+										default: t("Mermaid default", "Mermaid 默认", "Mermaid の既定値", "Mermaid 기본값"),
+										on: t("Merge edges", "合并", "エッジをまとめる", "연결선 합치기"),
+										off: t("Keep separate", "保持分开", "エッジを分ける", "연결선 따로 표시"),
+									},
+								},
 							},
-						},
-					},
-					{
-						name: t("ELK: node placement strategy", "ELK：节点排布策略", "ELK：ノードの配置方式", "ELK: 노드 배치 방식"),
-						desc: t(
-							"Node ordering strategy used by the layered ELK algorithm.",
-							"ELK 分层算法使用的节点排序策略。",
-							"ELK の階層型アルゴリズムがノードを配置する方式です。",
-							"ELK 계층형 알고리즘이 노드를 배치하는 방식입니다.",
-						),
-						control: {
-							type: "dropdown",
-							key: "elkNodePlacement",
-							options: {
-								default: t("Mermaid default", "Mermaid 默认", "Mermaid の既定値", "Mermaid 기본값"),
-								NETWORK_SIMPLEX: t("Network simplex", "网络单纯形", "ネットワーク単体法", "네트워크 심플렉스"),
-								BRANDES_KOEPF: "Brandes–Koepf",
-								LINEAR_SEGMENTS: t("Linear segments", "线性分段", "線分方式", "선형 구간"),
-								SIMPLE: t("Simple", "简单", "シンプル", "단순"),
+							{
+								name: t("ELK: node placement strategy", "ELK：节点排布策略", "ELK：ノードの配置方式", "ELK: 노드 배치 방식"),
+								desc: t(
+									"Node ordering strategy used by the layered ELK algorithm.",
+									"ELK 分层算法使用的节点排序策略。",
+									"ELK の階層型アルゴリズムがノードを配置する方式です。",
+									"ELK 계층형 알고리즘이 노드를 배치하는 방식입니다.",
+								),
+								control: {
+									type: "dropdown",
+									key: "elkNodePlacement",
+									options: {
+										default: t("Mermaid default", "Mermaid 默认", "Mermaid の既定値", "Mermaid 기본값"),
+										NETWORK_SIMPLEX: t("Network simplex", "网络单纯形", "ネットワーク単体法", "네트워크 심플렉스"),
+										BRANDES_KOEPF: "Brandes–Koepf",
+										LINEAR_SEGMENTS: t("Linear segments", "线性分段", "線分方式", "선형 구간"),
+										SIMPLE: t("Simple", "简单", "シンプル", "단순"),
+									},
+								},
 							},
-						},
+						],
 					},
 					{
 						name: t("Auto-fit", "自适应方式", "自動調整", "자동 맞춤"),
