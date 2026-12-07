@@ -18,8 +18,6 @@
 5. [ ] **Pele**：按图可选的 `pele` 布局已实现（取舍见
    [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md)）；整体替换路线搁置，
    调研数据留在 [docs/pele-migration.md](docs/pele-migration.md)。待办：
-   - `pele.html` 验证页用的是提取出来的宿主 Pele 加 DOMPurify 替身，桌面端接线（`loadMermaid()` 之后
-     读全局 `pele`）要在真实 Obsidian 里按验收清单第 15 项验收；
    - Obsidian 1.14.x 上「Pele 置灰、回落、一次性提示」这条路径没有真机可测，只有单测与验证页模拟覆盖；
    - 真有用户需要时，再评估 Pele 下排公式：宿主自带的 MathJax 只有 CHTML 输出、进不了 `<img>`
      （见 `docs/obsidian-internals.md`），可走的只有自带带 SVG 输出的 MathJax（实测压缩后约 +1.8 MB）。
