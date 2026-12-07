@@ -42,8 +42,8 @@ jobs:
       - run: npm run build
 
       # 复审判为 Error 级会把我方发布标成 Failed，插件因此在社区目录搜不到，且只有发新版本
-      # 才能恢复（同版本号重发不重算结论）。这三条对齐已知的 Error 级规则，让同类问题在
-      # 创建 Release 之前就红，而不是等社区扫出来。
+      # 才能恢复（同版本号重发不重算结论）。这两条对齐已知的 Error 级规则，让同类问题在
+      # 创建 Release 之前就红；只判 Warning 的规则另以 ::warning 打印，不阻断。
       - name: 代码侧守卫（对齐复审规则）
         run: |
           problems=0
@@ -63,11 +63,13 @@ jobs:
             problems=1
           fi
 
+          # prefer-create-el 在复审里只是 Warning，不阻断发布，所以这里也只告警：渲染期测量容器
+          # 要在没有 Obsidian 的纯浏览器 harness 里跑，用不了 createEl（见 src/pele-runtime.ts、
+          # src/svg-utils.ts）。别把它升回硬失败——社区扫描已在 2026-12-07 对这两处判 Warning。
           raw_create=$(grep -rn 'document\.createElement' src/ || true)
           if [ -n "$raw_create" ]; then
-            echo "::error::document.createElement（obsidianmd/prefer-create-el）—— 改用 Obsidian 的 createEl / createDiv"
+            echo "::warning::document.createElement（obsidianmd/prefer-create-el，Warning 级）—— 优先改用 Obsidian 的 createEl / createDiv"
             printf '%s\n' "$raw_create"
-            problems=1
           fi
 
           if [ "$problems" -ne 0 ]; then

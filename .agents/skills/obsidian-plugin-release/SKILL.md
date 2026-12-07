@@ -128,20 +128,21 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 
 1. 抬版本 + 同步 lock，一次 chore 提交；本地 `npm test` + `npm run build` 通过，记下本机三个产物的 sha256 作为基准。
 2. 推开发分支。
-3. **对含改动的 commit 跑 `Review branch` 预览扫描**：`https://community.obsidian.md/account/plugins/<plugin-id>/review-branch`，输入框填 branch / tag / 完整 SHA（留空 = 默认分支），点 `Run preview scan`，等条目从 `Pending` 变 `Completed`，**正文里没有 Error 级才继续**。预览覆盖代码侧（Source code / CSS lint / Behavior / Dependencies），**但不含 `Releases` 与 `Build verification` 两节**（它没有 release 资产可比），所以产物侧结论仍要靠第 6 步的三方哈希。
+3. **对开发分支 HEAD 跑 `Review branch` 预览扫描**：`https://community.obsidian.md/account/plugins/<plugin-id>/review-branch`，输入框填 branch / tag / 完整 SHA（留空 = 默认分支），点 `Run preview scan`，等条目从 `Pending` 变 `Completed`，**正文里没有 Error 级才继续**。规则只看文件内容、与提交哈希无关，所以在开发分支上扫、合并不改变结论；扫描尚未通过前不要合并默认分支。预览覆盖代码侧（Source code / CSS lint / Behavior / Dependencies），**但不含 `Releases` 与 `Build verification` 两节**（它没有 release 资产可比），所以产物侧结论仍要靠第 7 步的三方哈希。
    - 点完会**跳到插件详情页** `community.obsidian.md/account/plugins/<plugin-id>`，结果不在 review-branch 表单页看。
    - 该页是服务端渲染快照，**条目状态不会自己更新**：判定前先重新导航一次，否则一直读到 `Pending` 会误判「扫描卡住」。判定方式是读条目的 group 文本 `Date : … Version／Ref : X Commit : <Pending|Completed|Failed>`，轮询间隔 ≥60 秒。
    - 实测耗时：预览约 3 分钟，2026-11-23 一轮在 2.5 分钟仍 `Pending`、第 4 分钟才转 `Completed`（正式 release 复审 1–2 分钟）。`Pending` 期间只先出部分小节 —— 此时缺项**不代表失败**；反过来，`Completed` 结果里**没有出现的小节代表该组无发现**（本次只有 CSS LINT 与 DEPENDENCIES，没有 SOURCE CODE 就是干净的），不要当成扫描没跑完。
 4. 合到默认分支并推送 —— **这一步同时让 workflow 变得可触发**。
-5. 触发 **dry-run**（不勾 `publish`），等它成功。
+5. **断言合并提交与预览提交的文件树一致**：`git diff --stat <预览的SHA> <合并提交>` 必须为空（`git rev-parse <SHA>^{tree}` 两值相同），用这个零成本断言替代对合并提交的重复扫描。**不为空说明默认分支上有开发分支没有的改动**，预览没有覆盖那些文件 —— 停下来，对合并提交补扫一次，无 Error 才继续。
+6. 触发 **dry-run**（不勾 `publish`），等它成功。
    - **「Workflow dispatch failed / Workflow could not be run」不等于配置有错**：实测头两次浏览器提交被 GitHub 拒，第三次原样重试即成功。先重试（2–3 次）再怀疑权限或 workflow 文件；重试前用 `gh workflow list` 确认 workflow 仍是 `active`。
    - 勾 `publish` 时务必先 `evaluate` 把表单里**所有** `input` 的 `name / type / value` 打出来核对：布尔输入是 `hidden` + `checkbox` 成对，点 checkbox 只改后者，**提交时生效的是 hidden**（见第 5 节第 3 点）。
-6. **三方 sha256 比对**：本机基准 / CI 日志里「产物哈希」步骤 / release 资产的 digest。三者逐一相同才继续；**不同就停下来上报，不要放宽成「差不多就行」**。
-7. 再触发一次 `publish=true` 建 Release 并签名。
-8. 补中英双语 Release 说明（workflow 的 `notes` 只吃单行，留空时是占位句）。
-9. 到社区目录点「Check for new releases」，并**等该 version 的条目回到 `Completed` 才算发完**（见第 6 节）。
+7. **三方 sha256 比对**：本机基准 / CI 日志里「产物哈希」步骤 / release 资产的 digest。三者逐一相同才继续；**不同就停下来上报，不要放宽成「差不多就行」**。
+8. 再触发一次 `publish=true` 建 Release 并签名。
+9. 补中英双语 Release 说明（workflow 的 `notes` 只吃单行，留空时是占位句）。
+10. 到社区目录点「Check for new releases」，并**等该 version 的条目回到 `Completed` 才算发完**（见第 6 节）。
 
-> **窗口风险**：第 4 步到第 7 步之间，默认分支的 `manifest.json` 已经写新版本、而最新 Release 还是旧版本。目录读的是默认分支 manifest，所以**别把这两步隔一夜**。
+> **窗口风险**：第 4 步到第 8 步之间，默认分支的 `manifest.json` 已经写新版本、而最新 Release 还是旧版本。目录读的是默认分支 manifest，所以**别把这两步隔一夜**。
 
 ## 4. gh 的实测坑
 
@@ -194,7 +195,7 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 
 - [ ] `manifest.json` / `package.json` / `versions.json` / `package-lock.json` 四处版本一致，lock 由 `npm install` 生成
 - [ ] 动过依赖则 `npm ci` 已验 parity
-- [ ] 发版前对目标 commit 跑过 branch 预览，正文**无 Error 级**
+- [ ] 发版前对开发分支 HEAD 跑过 branch 预览，正文**无 Error 级**；合并默认分支后已断言两提交文件树一致
 - [ ] dry-run 成功，且 CI 产物 sha256 与本机**逐一相同**
 - [ ] Release 资产齐（`main.js` / `manifest.json` / `styles.css`），digest 与本机、CI 三方一致
 - [ ] 日志出现 `Attestation created for N subjects`
