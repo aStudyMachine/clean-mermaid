@@ -8,20 +8,9 @@ Clean Mermaid は、Obsidian の ` ```mermaid` コードブロックを、余白
 
 左右の図は同じ Mermaid ソースを使っています。Clean Mermaid は既定の **ELK** と **Clean Light**、Obsidian 1.14.4 は内蔵の **Mermaid 11.13.0** と既定の **Dagre** を使っています。図の中のラベルは英語です。[Obsidian 1.15 で Pele に切り替わりました](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/)。
 
-### 入庫承認 · 判断ノード
-
-Mermaid 標準のひし形は一辺が「ラベルの幅 + 高さ」の正方形なので、「Complete?」のような一行の短いラベルは大きな余白の中に置かれます。Clean Mermaid はラベルの分量に合わせてひし形を拡大縮小する（縦横比には上下限あり）ため、同じフローが低くまとまり、分岐どうしも近づきます。
-
 | Clean Mermaid（ELK） | Obsidian 1.14.4（標準） |
 | --- | --- |
 | <img src="images/compare-approval-flow-en-plugin.png" alt="ラベルに合わせてひし形を縮めた Clean Mermaid の入庫承認フロー" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="大きな正方形のひし形になる Obsidian 標準の入庫承認フロー" width="360" /> |
-
-### 空の観測 · 分岐と再試行
-
-どちらの図も右側に再試行の線を配置します。Clean Mermaid は並行するチェックを直角の線で結び、分岐のひし形をラベルに合わせて小さく描きます。
-
-| Clean Mermaid（ELK） | Obsidian 1.14.4（標準） |
-| --- | --- |
 | <img src="images/compare-sky-survey-en-plugin.png" alt="直角の接続線と小さなひし形を使った Clean Mermaid の空の観測フロー" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="曲線の分岐と大きめのひし形を使った Obsidian 標準の空の観測フロー" width="360" /> |
 
 [比較に使った Mermaid ソース](tests/browser/capture-diagrams.ts)

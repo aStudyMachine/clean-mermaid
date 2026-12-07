@@ -8,20 +8,9 @@ Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모
 
 각 비교에는 동일한 Mermaid 소스를 사용했습니다. Clean Mermaid는 기본 **ELK**와 **Clean Light**를 사용합니다. Obsidian 1.14.4는 내장 **Mermaid 11.13.0**을 기본 **Dagre** 레이아웃으로 사용합니다. 그림 속 라벨은 영어입니다. [Obsidian 1.15에서 Pele로 전환했습니다](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### 입고 승인 · 판단 노드
-
-Mermaid 기본 마름모는 한 변이 ‘라벨 너비 + 높이’인 정사각형이라, ‘Complete?’처럼 한 줄짜리 짧은 라벨도 넓은 여백 안에 놓입니다. Clean Mermaid는 라벨 분량에 맞춰 마름모를 확대·축소하므로(가로세로 비율에는 상하한이 있음) 같은 흐름이 더 낮게 정리되고 분기도 서로 가까워집니다.
-
 | Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
 | --- | --- |
 | <img src="images/compare-approval-flow-en-plugin.png" alt="라벨에 맞춰 마름모를 줄인 Clean Mermaid 입고 승인 흐름" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="큰 정사각형 마름모가 되는 Obsidian 기본 입고 승인 흐름" width="360" /> |
-
-### 하늘 관측 · 분기와 재시도
-
-두 다이어그램 모두 재시도 연결선을 오른쪽에 배치합니다. Clean Mermaid는 병렬 확인에 직각 연결선을 사용하고 판단 노드의 마름모를 라벨에 맞춰 작게 그립니다.
-
-| Clean Mermaid(ELK) | Obsidian 1.14.4(기본 렌더링) |
-| --- | --- |
 | <img src="images/compare-sky-survey-en-plugin.png" alt="직각 연결선과 작은 마름모를 사용하는 Clean Mermaid 하늘 관측 순서도" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="곡선 분기와 큰 마름모를 사용하는 Obsidian 기본 하늘 관측 순서도" width="360" /> |
 
 [비교에 사용한 Mermaid 소스](tests/browser/capture-diagrams.ts)
