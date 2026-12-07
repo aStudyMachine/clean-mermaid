@@ -12,24 +12,9 @@ Each pair renders the same Mermaid source. Clean Mermaid uses its default **ELK*
 **Clean Light** theme. Obsidian 1.14.4 uses its bundled **Mermaid 11.13.0** with its original
 settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](https://obsidian.md/changelog/2026-11-02-desktop-v1.15.0/).
 
-### Approval flow · decision diamonds
-
-Mermaid sizes a native decision diamond as a square whose side adds the label width and height,
-so a single short line like **Complete?** sits inside a lot of blank space. The plugin scales the
-diamond to its label (with a bounded aspect ratio), so the same flow ends up shorter and the
-branches sit closer together.
-
 | Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
 | --- | --- |
 | <img src="images/compare-approval-flow-en-plugin.png" alt="Clean Mermaid approval flow with a decision diamond scaled to its label" width="360" /> | <img src="images/compare-approval-flow-en-native.png" alt="Native Obsidian 1.14.4 approval flow with an oversized square decision diamond" width="360" /> |
-
-### Sky survey · parallel checks and retry
-
-Both diagrams route the retry along the right. The plugin uses right-angle connectors for the
-parallel checks and fits the two decision diamonds to their labels.
-
-| Clean Mermaid (ELK) | Obsidian 1.14.4 (native) |
-| --- | --- |
 | <img src="images/compare-sky-survey-en-plugin.png" alt="Clean Mermaid sky survey flowchart with right-angle connectors and compact decision diamonds" width="360" /> | <img src="images/compare-sky-survey-en-native.png" alt="Native Obsidian 1.14.4 sky survey flowchart with curved branches and larger decision diamonds" width="360" /> |
 
 [Mermaid source for all examples](tests/browser/capture-diagrams.ts)
