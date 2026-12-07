@@ -49,6 +49,18 @@
 			h1 {
 				font-size: 18px;
 			}
+			/* 与 styles.css 的测量容器规则一致：验证页没有插件样式，这里补上。 */
+			.cm-measure-host {
+				position: absolute;
+				width: 0;
+				height: 0;
+				overflow: hidden;
+				visibility: hidden;
+				pointer-events: none;
+			}
+			.mermaid.cm-measure-probe {
+				display: none;
+			}
 		</style>
 	</head>
 	<body>
