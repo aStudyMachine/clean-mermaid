@@ -5,7 +5,9 @@ export type Translation = [english: string, chinese: string, japanese: string, k
 
 /** 把 Obsidian 的界面语言标签（如 "zh-cn"、"en"）换算成本插件所用的语言。 */
 export function detectObsidianLanguage(uiLanguage: string | null): Language {
-	const base = (uiLanguage?.trim() || globalThis.navigator?.language || "")
+	// 调用方给不出界面语言时回落到浏览器语言；单测跑在 node 下，没有 window 也要能执行。
+	const fallback = typeof window === "undefined" ? "" : (window.navigator?.language ?? "");
+	const base = (uiLanguage?.trim() || fallback)
 		.toLowerCase()
 		.split(/[-_]/, 1)[0];
 	return base === "zh" || base === "ja" || base === "ko" ? base : "en";

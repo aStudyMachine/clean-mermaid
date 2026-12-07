@@ -176,7 +176,6 @@ export class DiagramViewerModal extends Modal {
 		addButton("file-code", this.plugin.t("Download SVG", "下载 SVG", "SVG をダウンロード", "SVG 다운로드"), () =>
 			void exportDiagramSvg(this.bundle(), language),
 		);
-		addButton("x", this.plugin.t("Close", "关闭", "閉じる", "닫기"), () => this.close());
 	}
 
 	private bindInteractions(): void {

@@ -2,21 +2,21 @@ import { afterEach, describe, expect, it } from "vitest";
 import { detectObsidianLanguage, pick, resolveLanguage } from "../src/i18n";
 
 const globals = globalThis as unknown as Record<string, unknown>;
-const savedNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+const savedWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 function stubBrowserLanguage(navigatorLanguage: string): void {
-	Object.defineProperty(globals, "navigator", {
-		value: { language: navigatorLanguage },
+	Object.defineProperty(globals, "window", {
+		value: { navigator: { language: navigatorLanguage } },
 		configurable: true,
 		writable: true,
 	});
 }
 
 afterEach(() => {
-	if (savedNavigator) {
-		Object.defineProperty(globalThis, "navigator", savedNavigator);
+	if (savedWindow) {
+		Object.defineProperty(globalThis, "window", savedWindow);
 	} else {
-		delete globals.navigator;
+		delete globals.window;
 	}
 });
 

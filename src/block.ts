@@ -2,7 +2,7 @@ import { MarkdownRenderChild, Menu, Notice, setIcon, setTooltip } from "obsidian
 import type { DiagramIdentity } from "./diagram-layout";
 import type CleanMermaidPlugin from "./main";
 import { clamp, computeFit, MAX_SCALE, MIN_SCALE } from "./fit";
-import { peekRendered, renderDiagram, type RenderRequest, type RenderedDiagram } from "./renderer";
+import { peekRendered, PeleMathUnsupportedError, renderDiagram, type RenderRequest, type RenderedDiagram } from "./renderer";
 import { svgToDataUrl } from "./svg-utils";
 import { resolveActiveTheme, themeCanvasColor, themeIdentity, type ThemeDefinition } from "./themes";
 import {
@@ -13,7 +13,7 @@ import {
 	type ExportBundle,
 } from "./export";
 import { parseBlockDirectives } from "./directives";
-import type { LayoutEngine } from "./settings";
+import { resolveLayout, type LayoutEngine } from "./layout";
 import { DiagramViewerModal } from "./viewer";
 import { markViewerOpened, shouldShowViewerHint, viewerOpened } from "./hints";
 
@@ -105,7 +105,12 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		const plain = !settings.enableRendering || directives.plain === true;
 		const theme = plain ? null : resolveActiveTheme(settings, isDark, directives.themeId);
 		const override = this.identity && this.plugin.getDiagramLayout(this.identity);
-		const layout: LayoutEngine = plain ? "dagre" : override ?? directives.layout ?? settings.layoutEngine;
+		const { layout, peleFallback } = resolveLayout({
+			plain,
+			wanted: override ?? directives.layout ?? settings.layoutEngine,
+			defaultLayout: settings.layoutEngine,
+			pele: this.plugin.pele,
+		});
 
 		// 几何因素与「只影响界面/导出」的因素分开记：换语言、切换图片化都会重建卡片，
 		// 但没必要把用户的缩放/平移丢掉。
@@ -132,6 +137,10 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 				this.applyFit();
 			}
 			return;
+		}
+
+		if (peleFallback) {
+			this.plugin.notePeleFallback();
 		}
 
 		const previous = this.rendered;
@@ -183,7 +192,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			}
 			console.error("[clean-mermaid] failed to render a diagram", error);
 			this.rendered = null;
-			this.showError(error, code);
+			this.showError(error, code, layout === "pele");
 		}
 	}
 
@@ -343,14 +352,27 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			plugin.releaseMenu(close);
 		});
 		const selected = plugin.getDiagramLayout(identity);
-		const choices: { label: string; layout?: LayoutEngine }[] = [
+		// 没有宿主 Pele（Obsidian 1.15 之前）时留着这一项但置灰，让人知道它存在、只是用不了。
+		const peleUnavailable = plugin.pele === "unavailable";
+		const choices: { label: string; layout?: LayoutEngine; disabled?: boolean }[] = [
 			{ label: plugin.t("Follow default", "跟随默认", "既定の設定に従う", "기본 설정 따르기") },
 			{ label: "ELK", layout: "elk" },
 			{ label: "Dagre", layout: "dagre" },
+			{
+				label: peleUnavailable
+					? plugin.t("Pele (requires Obsidian 1.15+)", "Pele（需要 Obsidian 1.15+）", "Pele（Obsidian 1.15 以降が必要）", "Pele(Obsidian 1.15 이상 필요)")
+					: "Pele",
+				layout: "pele",
+				disabled: peleUnavailable,
+			},
 		];
-		for (const { label, layout } of choices) {
+		for (const { label, layout, disabled } of choices) {
 			menu.addItem((item) => {
-				item.setTitle(label).setChecked(layout === selected).onClick(async () => {
+				item.setTitle(label).setChecked(layout === selected).setDisabled(disabled === true);
+				if (disabled) {
+					return;
+				}
+				item.onClick(async () => {
 					try {
 						await plugin.setDiagramLayout(identity, layout);
 					} catch (error) {
@@ -741,8 +763,20 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		await copyDiagramSource(bundle, this.plugin.language);
 	}
 
-	private showError(error: unknown, code: string): void {
-		const message = error instanceof Error ? error.message : String(error);
+	/** `pele` 为 true 表示这次失败的是 Pele 渲染，标题与提示都换成对应的说法。 */
+	private showError(error: unknown, code: string, pele = false): void {
+		// Pele 下没有公式渲染器：给一句能照做的提示，而不是把引擎的报错原样贴出来。
+		const mathUnsupported = error instanceof PeleMathUnsupportedError;
+		const message = mathUnsupported
+			? this.plugin.t(
+					"Pele cannot render math formulas. Switch this diagram to ELK or Dagre.",
+					"Pele 布局暂不支持数学公式，请把这张图切换为 ELK 或 Dagre。",
+					"Pele は数式を描画できません。この図を ELK または Dagre に切り替えてください。",
+					"Pele는 수식을 렌더링할 수 없습니다. 이 다이어그램을 ELK 또는 Dagre로 전환하세요.",
+				)
+			: error instanceof Error
+				? error.message
+				: String(error);
 		this.containerEl.empty();
 		this.plugin.releaseMenu(this.closeMenu);
 		this.resizeObserver?.disconnect();
@@ -757,17 +791,26 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		const card = wrap.createDiv({ cls: "cm-card cm-error" });
 		card.createDiv({
 			cls: "cm-error-title",
-			text: this.plugin.t("Mermaid render failed", "Mermaid 渲染失败", "Mermaid の描画に失敗しました", "Mermaid 렌더링에 실패했습니다"),
+			text: pele
+				? this.plugin.t("Pele render failed", "Pele 渲染失败", "Pele の描画に失敗しました", "Pele 렌더링에 실패했습니다")
+				: this.plugin.t("Mermaid render failed", "Mermaid 渲染失败", "Mermaid の描画に失敗しました", "Mermaid 렌더링에 실패했습니다"),
 		});
 		card.createDiv({ cls: "cm-error-message", text: message });
 		card.createDiv({
 			cls: "cm-error-hint",
-			text: this.plugin.t(
-				"Tip: add %% cm:layout=dagre %% at the top of the block to fall back to the classic layout engine.",
-				"提示：在代码块开头加上 %% cm:layout=dagre %% 可回退到经典布局引擎。",
-				"ブロックの先頭に %% cm:layout=dagre %% を追加すると、従来のレイアウトエンジンに切り替えられます。",
-				"블록 맨 위에 %% cm:layout=dagre %%를 추가하면 기존 레이아웃 엔진으로 전환할 수 있습니다.",
-			),
+			text: pele
+				? this.plugin.t(
+						"Tip: choose ELK or Dagre in the Layout menu, or add %% cm:layout=elk %% at the top of the block.",
+						"提示：在「布局」菜单里改选 ELK 或 Dagre，或在代码块开头加上 %% cm:layout=elk %%。",
+						"ヒント：「レイアウト」メニューで ELK または Dagre を選ぶか、ブロックの先頭に %% cm:layout=elk %% を追加します。",
+						"팁: ‘레이아웃’ 메뉴에서 ELK 또는 Dagre를 선택하거나 블록 맨 위에 %% cm:layout=elk %%를 추가하세요.",
+					)
+				: this.plugin.t(
+						"Tip: add %% cm:layout=dagre %% at the top of the block to fall back to the classic layout engine.",
+						"提示：在代码块开头加上 %% cm:layout=dagre %% 可回退到经典布局引擎。",
+						"ブロックの先頭に %% cm:layout=dagre %% を追加すると、従来のレイアウトエンジンに切り替えられます。",
+						"블록 맨 위에 %% cm:layout=dagre %%를 추가하면 기존 레이아웃 엔진으로 전환할 수 있습니다.",
+					),
 		});
 		const details = card.createEl("details", { cls: "cm-error-details" });
 		details.createEl("summary", { text: this.plugin.t("Show source", "查看源码", "ソースを確認", "소스 보기") });

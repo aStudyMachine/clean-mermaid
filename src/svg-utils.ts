@@ -7,6 +7,33 @@
 
 import type { RenderedDiagram } from "./render-engine";
 
+/**
+ * 按实际图形边界校正水平中心。
+ *
+ * Pele 画的状态图在自环很长时会把图形挤到一侧，另一侧留下一大片空白。这里不动 viewBox 的宽度和
+ * 总留白，只把原点平移到图形真正居中的位置，所以连线不会被裁、自然尺寸也不变。
+ */
+export function centerSvgHorizontally(svg: SVGSVGElement): void {
+	const host = document.createElement("div");
+	host.style.cssText =
+		"position:absolute;visibility:hidden;width:0;height:0;overflow:hidden;pointer-events:none";
+	host.appendChild(svg);
+	document.body.appendChild(host);
+	try {
+		const view = svg.viewBox.baseVal;
+		const box = svg.getBBox();
+		if (!(box.width > 0 && view.width > 0) || box.width > view.width) {
+			return;
+		}
+		const offset = box.x + box.width / 2 - view.x - view.width / 2;
+		if (Number.isFinite(offset) && Math.abs(offset) > 1) {
+			svg.setAttribute("viewBox", `${view.x + offset} ${view.y} ${view.width} ${view.height}`);
+		}
+	} finally {
+		host.remove();
+	}
+}
+
 /** 把 SVG 变成 `data:` URL —— 卡片走 `<img>` 展示与 PNG 导出都靠它。 */
 export function svgToDataUrl(svg: string): string {
 	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

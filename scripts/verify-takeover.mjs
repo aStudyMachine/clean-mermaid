@@ -46,9 +46,34 @@ const LEGACY_CHECKS = [
 	["内置 Mermaid 11.13.0", ["mermaid@11.13.0"]],
 ];
 
+/**
+ * 插件烘进 Pele SVG 的、由宿主样式表提供的 `--pele-*` 变量（去掉前缀）。
+ * 与 `src/pele-theme.ts` 的 `peleTheme()` 一一对应，由 `tests/pele-theme.test.ts` 守着不让两边走散。
+ * `--pele-fg-on-light` / `--pele-fg-on-dark` 不在其中：宿主不定义它们，是 Pele 脚本自带兜底的内部变量。
+ */
+const PELE_HOST_VARIABLES = [
+	"bg", "fg", "muted", "line", "surface", "surface-alt", "border", "accent", "critical", "error",
+	"font", "font-mono", "radius", "title-weight", "heading-weight", "bold-weight",
+	"series-1", "series-2", "series-3", "series-4", "series-5", "series-6", "series-7", "series-8",
+];
+/** 同一条 `body,.mermaid{…}` 规则里逐个变量都有定义（`--pele-x:`）。 */
+const PELE_CSS_RULE = new RegExp(
+	"body,\\.mermaid\\{" + PELE_HOST_VARIABLES.map((name) => `(?=[^}]*--pele-${name}:)`).join(""),
+);
+
 const PELE_CHECKS = [
 	["官方渲染器加载 lib/pele.min.js", ['("/lib/pele.min.js")']],
 	["不再读取旧信任键或渲染未信任守卫", ['"mermaid-vault-trust"', 'createDiv("mermaid-wrapper is-guarded")'], 0],
+	// —— 插件「Pele」布局依赖的宿主入口（src/main.ts 的 probePele）；任一项 FAIL 就会让 Pele 图整体回落
+	["loadMermaid 等 Pele 脚本加载完才返回并装上 window.mermaid", [/(\w+)=\w+\("\/lib\/pele\.min\.js"\)[\s\S]{0,1600}?async function \w+\(\)\{return await \1\.promise,window\.mermaid/g]],
+	["Pele 脚本以顶层全局 pele 暴露（插件读的就是它）", ['"use strict";var pele=']],
+	// 顶层 var 只在普通脚本（非 module）下才成为 window 上的全局；宿主若改成模块加载，这里先 FAIL
+	["Pele 以普通脚本加载（默认 text/javascript 而非 module），顶层 var 才成为全局", [/function \w+\(\w+,\w+="text\/javascript"\)\{return new Promise\(\(\w+,\w+\)=>\{let \w+=document\.createElement\("script"\);\w+\.type=\w+,\w+\.src=\w+/g]],
+	// —— 消毒口径（src/main.ts 的 probePele 用公开的 sanitizeHTMLToDom）：官方也是先消毒再用，且用的就是它
+	["官方把 pele.render 的 svg 先消毒再用", [/\{svg:(\w+),mermaidType:\w+\}=pele\.render\(\w+,\{[^{}]{0,200}\}\),(\w+)=\w+\(\1\)\.firstChild/g]],
+	["官方渲染器消毒 Pele 输出用的就是公开的 sanitizeHTMLToDom", [/sanitize:\w+=>\{let \w+=(\w+)\(\w+\);[\s\S]{0,900000}?sanitizeHTMLToDom:\(\)=>\1/g]],
+	// —— 主题映射（src/pele-theme.ts 把这些 --pele-* 烘进 SVG）；宿主改名只会表现为颜色悄悄不对
+	["样式表在 body, .mermaid 上定义插件烘焙的全部 --pele-* 变量", [PELE_CSS_RULE]],
 ];
 
 const { allowStale, positional } = parseFlags(process.argv.slice(2));
@@ -67,9 +92,17 @@ const [major, minor] = version.split(".").map(Number);
 const usesPele = major > 1 || (major === 1 && minor >= 15);
 const checks = [...SHARED_CHECKS, ...(usesPele ? PELE_CHECKS : LEGACY_CHECKS)];
 
+/** 片段的出现次数。带捕获组的正则用 `g` 标记走 matchAll —— `split` 会把捕获组也算进结果。 */
+function count(text, needle) {
+	if (needle instanceof RegExp && needle.global) {
+		return Array.from(text.matchAll(needle)).length;
+	}
+	return text.split(needle).length - 1;
+}
+
 let failed = 0;
 for (const [name, needles, exactCount] of checks) {
-	const counts = needles.map((needle) => text.split(needle).length - 1);
+	const counts = needles.map((needle) => count(text, needle));
 	const ok = counts.every((count) => exactCount === undefined ? count > 0 : count === exactCount);
 	if (!ok) {
 		failed++;

@@ -4,6 +4,7 @@ const groups = {
 	verify: [
 		["tests/browser/render-entry.ts", "tests/browser/render.js"],
 		["tests/browser/cache-entry.ts", "tests/browser/cache.js"],
+		["tests/browser/pele-entry.ts", "tests/browser/pele.js"],
 	],
 	capture: [
 		["tests/browser/capture-plugin-entry.ts", "tests/browser/capture-plugin.js"],

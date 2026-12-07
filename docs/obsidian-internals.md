@@ -3,7 +3,8 @@
 结论来源：直接检查本机 Obsidian `app.asar`（`%APPDATA%\obsidian\obsidian-<version>.asar`，取**实际运行**的那份，
 见 AGENTS.md「本机运行版本 ≠ 安装目录版本」），按关键词在 asar 内检索并打印命中位置上下文 ——
 接管与 Mermaid 配置在 1.14.4 核对，图片灯箱在 1.14.5 核对。1.15.0 和 1.15.1 的共同接管依赖也已用
-`npm run verify:takeover` 核对。脚本按宿主版本检查信任键与内置渲染器。升级后先跑它，若有 FAIL，
+`npm run verify:takeover` 核对，宿主 Pele 的入口与配色变量在 1.15.1 核对。脚本按宿主版本检查信任键、
+内置渲染器与 Pele 入口。升级后先跑它，若有 FAIL，
 按对应章节重新检索。再按 [手动验收清单](../CONTRIBUTING.zh-CN.md#手动验收清单) 在新库实测。
 
 ## 代码块渲染的三条路径
@@ -86,6 +87,58 @@
   打开相应选项后也会处理 `.modal-content img`。图库不检查 `defaultPrevented`，单击会把透明 SVG 放进
   `.oit-img-view`，悬浮时会直接写入 `cursor: zoom-in`。卡片、plain 块和展开查看器的 `<img>` 统一阻止这三种
   事件冒泡。双击和拖拽继续由 Clean Mermaid 处理。
+
+## 宿主内置的 Pele（`pele` 布局依赖的事实）
+
+在 Obsidian 1.15.1 的 `app.asar` 上核对（2026-12-06）；`npm run verify:takeover` 的 Pele 检查组守着其中
+入口、加载方式、消毒口径与配色变量各条。插件的用法与取舍见 [adr/0006-pele-as-optional-layout.md](adr/0006-pele-as-optional-layout.md)。
+
+- **入口是 `loadMermaid()`**（公开 API）。1.15.1 里它先等 `/lib/pele.min.js` 这份脚本加载完
+  （`await <loader>.promise`），再把 `window.mermaid` 设成一个 Pele 的兼容垫片并返回。脚本顶层是
+  `var pele = (() => { … })()`，所以加载后 `window.pele` 就是 Pele 本体（1.15.1 内置 **1.13.0**；
+  `lib/mermaid.min.js` 已不在包里）。`obsidian.d.ts` 只声明了 `loadMermaid(): Promise<any>`、没有
+  `window.pele`，类型由 `src/pele-types.ts` 自己补。
+- **顶层 `var` 能成为全局，前提是宿主按普通脚本加载它**：加载器是
+  `function <load>(url, type = "text/javascript")`，建 `<script>` 时写 `el.type = type`。Pele 那次调用
+  没传选项，类型取默认的 `text/javascript` 而不是 `module`（同一份包里 `pdf.viewer.min.mjs` 就显式传了
+  `{ type: "module" }`）。宿主哪天改成模块加载，顶层 `var` 只留在模块作用域，`window.pele` 变成
+  `undefined`、Pele 图整体静默回落 —— 所以这一条与入口一起交给 `verify:takeover` 守着。
+- **1.14.x 没有这条入口**：那里的 `loadMermaid()` 加载的是官方 mermaid 11。`main.ts` 因此先用
+  `requireApiVersion("1.15.0")` 判断，老版本上不去调用它，免得白白加载官方渲染器。
+- **`pele.render(source, options)` 同步返回 `{ svg, width, height }`**：输出是纯 SVG `<text>` / `<tspan>`，
+  没有 `<foreignObject>` 和 `<style>` 元素；根节点带 `viewBox` 与像素宽高，`style` 里是一串
+  `--_bg:var(--pele-bg,#fff)` 这样的变量引用。解析失败抛 `PeleError`（`code` 为 `syntax` / `semantic` /
+  `limit` / `unsupported-diagram`，带 `line` / `column` / `snippet`）。
+- **Pele 不认 mermaid 的配置面**：实测 1.13.0 下 `layout: "elk"` / `"dagre"` 输出逐字节不变，
+  `themeVariables` 不生效；`flowchart.nodeSpacing` / `rankSpacing` 这类少数键有效，源码里的 frontmatter
+  `config:` 与 `%%{init}%%` 由它自己解析合并。主题因此得由 `src/pele-theme.ts` 读出来再映射到 `--pele-*`。
+- **配色靠 CSS 变量**：`app.css` 里 `body, .mermaid { --pele-bg: var(--mermaid-background); … ;
+  --pele-font: var(--font-mermaid); … }`。卡片是 `<img>`，继承不到，所以 `pele-runtime.ts` 借一个带
+  `.mermaid` 类的隐藏元素读计算样式，把变量解析成具体值写到 SVG 根节点上；plain 块继承的
+  「Obsidian 自己的外观」也是从它来的。
+- **文字宽度有内部缓存**：字体或外观变了要调 `pele.forgetTextWidths()`，否则标签仍按旧字体量尺寸。
+- **元素 id 多数是节点名**（`A`、`edge0`…），不带前缀也没有任何引用指向它们；`idPrefix` 只作用于
+  `accTitle` 的 `aria-labelledby` 目标。每次渲染仍传唯一前缀；关闭图片化、同页多图时其余 id 只是重名，
+  不影响显示。
+
+- **宿主样式表一共定义 25 个 `--pele-*` 变量**：`bg` / `fg` / `muted` / `line` / `surface` /
+  `surface-alt` / `border` / `accent` / `critical` / `error` / `font` / `font-mono` / `radius` /
+  `title-weight` / `heading-weight` / `bold-weight` / `series-1..8`，外加 `--pele-zoom-cursor`（交互缩放
+  用的光标，对 `<img>` 没有意义）。`src/pele-theme.ts` 的 `peleTheme()` 覆盖前 24 个，这份清单与
+  `scripts/verify-takeover.mjs` 的 `PELE_HOST_VARIABLES` 由单测锁成一致；宿主改名时 `verify:takeover`
+  会 FAIL，而不是颜色悄悄不对。`--pele-fg-on-light` / `--pele-fg-on-dark` 不在这条规则里：它们是 Pele
+  脚本内部消费的（`var(--pele-fg-on-light,#1f1f1f)`），宿主不定义，插件按同样的兜底值烘进去。
+- **官方也是先消毒再用，用的就是公开的 `sanitizeHTMLToDom`**：官方渲染器把 `pele.render` 返回的
+  `svg` 交给一个 `sanitize` 回调，再取结果的根节点；导出表里 `sanitizeHTMLToDom` 指向的正是这个回调
+  调用的那个函数（内部是 DOMPurify 加一份配置：`ALLOW_UNKNOWN_PROTOCOLS` / `RETURN_DOM_FRAGMENT` 为真，
+  `FORBID_TAGS: ["style"]`，`ADD_TAGS: ["iframe"]`，另放行 `frameborder` 等几个属性）。`main.ts` 的
+  `probePele` 因此直接用 `sanitizeHTMLToDom(svg)`，与官方同一口径，不会比官方多剥或少剥东西。
+- **宿主自己的 `$$` 支持进不了图片**：官方给 Pele 传一个 `math` 钩子，Pele 遇到公式时调它取
+  `{ svg, width, height }`；官方的钩子先放一个 `<g data-diagram-math>` 占位，消毒阶段再换成
+  **`<foreignObject>` + MathJax CHTML 元素**。CHTML 靠注入文档的样式表和字体排版，在卡片、查看器与
+  导出用的 `<img src="data:…">` 里一概失效；宿主这份 MathJax 也只有 CHTML 输出（asar 里没有
+  `tex2svg`）。所以 Pele 图含 `$$` 时插件显示错误卡片并提示切回 ELK / Dagre，不去借宿主的钩子
+  （[adr/0006](adr/0006-pele-as-optional-layout.md)）。
 
 ## mermaid 12 的配置语义
 

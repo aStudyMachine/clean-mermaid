@@ -132,6 +132,20 @@ katex 0.16.47 → 0.18.10 即按此完成，升级前后结果逐字节一致。
 目视，且**空列表与已有条目两种状态都看**——同一根因下 `customThemes` 非空时主题编辑器（含
 `width:100%` 的 textarea）会被挤成窄条，只看空列表会漏掉这一半。
 
+### 声明式设置没有嵌套分组，组内子级要用 `page`
+
+**教训**：2026-12-07 把两项 ELK 专属设置收进「布局」组时，先给它们单独建了一个 `type: "group"`，
+结果与「布局」成了并列的两张同级卡片——维护者要的「小标题下」是视觉从属，不是同级分组。根因在声明式
+API：`SettingGroupItem = SettingDefinition | SettingDefinitionPage`（`obsidian.d.ts`，1.13+），
+组内不接收 `SettingDefinitionGroup`，所以没有嵌套分组；只有 `SettingDefinitionPage.items` 能继续
+放设置、group 或更深一层 page。结构错误 tsc 不会报——平级卡片本身是合法结构，只有真机目视能发现
+层级不对。
+
+**对策**：组内子设置统一用 `type: "page"`：入口行显示 `name` / `desc` 与箭头，点进去才是子页，
+天然从属于所在组。条件性选项不隐藏，入口 `desc` 写明适用范围（本轮写「仅影响按 ELK 渲染的图」）。
+复核方式：`npm run build` 的类型检查保证结构合法；部署后进设置页确认入口出现在目标组内、点入后
+两个下拉可正常读写。
+
 ### 社区目录那两页是服务端渲染快照，状态不会自己更新
 
 **教训**：2026-10-27 发 0.1.9 时，`review-branch` 点完 `Run preview scan` 会跳到插件详情页；页面上的
@@ -347,14 +361,61 @@ SVG 字节数每轮都不同，应来自 SVG 里自动生成的 id）。而该�
 
 ## 测试与验证
 
-### tests/browser 验证页不会自动断言，要真开页面读结果
+### tests/browser 验证页：`test:harness` 给结论，`test:browser` 给观感
 
-**教训**：`npm run test:browser` 只是构建 + 起静态服务；页面把渲染结果挂在
-`window.__cmResults` / `window.__cmCacheResults`，没人打开页面就等于没验证。
+**教训**：验证页自己只把结果挂在 `window.__cmResults` / `__cmCacheResults` / `__cmPeleResults`，
+没人打开页面就等于没验证 —— 早先 `npm run test:browser` 只是构建加起静态服务，得靠人或浏览器自动化去读。
+现在 `npm run test:harness` 用无头 Chrome / Edge 把三页跑完并按退出码给结论，但它有一条命名约定：
+**记录里出现 `error` 键就判失败**。Pele 页的明细字段起初叫 `error`（放的是错误类名），19 条全过却退出码 1。
 
-**对策**：起服务后打开 `render.html` / `cache.html`，等 `__cmDone` / `__cmCacheDone` 再读结果数组
-逐项核对（agent 可用浏览器自动化读取，不必人工）；新增渲染路径的用例同时往 `#out` 追加可视化
-图例留作截图比对——katex 数学用例即此做法，换 katex 版本前后靠它目检。
+**对策**：改 `src/renderer.ts` / `src/pele-*.ts` / `src/mermaid-runtime.ts` 或升级 mermaid 后跑
+`npm run test:harness`。新写检查时：失败用 `pass: false` 或直接 `throw`（页面以 `failed` 收尾），明细里
+不要用 `error` 作键名。要目检观感再用 `npm run test:browser` 开页面，`#out` 里留着可视化图例留作截图比对
+（换 katex / Pele 版本前后靠它目检）。
+
+### 接入宿主内置能力时，把它「成立的前提」也写成断言
+
+**教训**：`pele` 布局依赖的宿主事实，最初只断言了「官方加载 `lib/pele.min.js`」和「脚本顶层有
+`var pele`」，漏掉的恰是让后者成立的前提：宿主用普通 `<script>`（默认 `type="text/javascript"`）
+而不是 `module` 加载它。换成模块加载，顶层 `var` 只留在模块作用域，`window.pele` 变成 `undefined`，
+Pele 图整体静默回落、没有任何报错。同类的还有「官方用哪个函数给 Pele 输出消毒」「样式表里
+`--pele-*` 的变量名」——出错时同样只是口径不一致或颜色悄悄不对，在验证页里永远是绿的。
+
+**对策**：给宿主依赖补 `scripts/verify-takeover.mjs` 断言时，入口之外再写两类：入口能用的条件
+（如加载方式），以及我们读的每一个名字（如 `PELE_HOST_VARIABLES`，它与 `peleTheme()` 由
+`tests/pele-theme.test.ts` 锁成一致）。正则对着 asar 打印出的原文逐字符写，不凭印象：这次两次
+假 FAIL 都是抄错 —— `.firstChild;s.id=` 记成了逗号、消毒对象 `r(n)` 记成了源码 `r(t)`。
+验证：`npm run verify:takeover` 在目标 Obsidian 版本上全 PASS（2026-12-06，Obsidian 1.15.1，28 项）。
+
+### 桌面验收前，先用 Obsidian CLI 只读核对宿主层事实
+
+**教训**：浏览器验证页用的是提取出来的宿主脚本加替身（消毒是 DOMPurify、CSS 变量是自己写的），
+证明不了真实 Obsidian 里全局在不在、变量有没有值，而这类缺口在验证页里不会报错。2026-12-06
+接入 Pele 时，「`window.pele` 能直接 `render`」「`--pele-*` 在 `body` 上有值」「Pele 输出是纯 SVG」
+是在维护者已开着的窗口里用一条只读求值查清的：没开新库窗口，没改笔记和设置。
+
+**对策**：`obsidian eval code="…"`（安装目录下的 `Obsidian.com`，`obsidian help` 列全部命令）在
+**最近聚焦的库**的渲染进程里执行 JS，可 `await`。四条边界：① 作用域里拿不到插件 API
+（`loadMermaid` / `sanitizeHTMLToDom` 是 `ReferenceError`，`require('obsidian')` 找不到模块），
+只能用真全局（`app`、`window.pele`、`getComputedStyle`）；② 默认目标可能不是要验收的库，指向
+没开着的库会新开窗口抢焦点 —— 先用 `obsidian vault` 与窗口标题确认；③ Windows 上包装脚本经
+cmd.exe 透传，代码只用单引号、不放双引号和 `%`，换行用 `String.fromCharCode(10)`，输出带 `=> `
+前缀；④ 它只查宿主层，插件层行为（菜单、卡片）仍要在装了新构建的库里按 CONTRIBUTING 的验收清单
+实测，并在报告里按「人工验收步骤可用自动化取证替代」明示偏差。`dev:errors` 与
+`plugin:reload id=<id>` 可接成「重载 → 查错 → 核对」。
+
+### 改 `globalThis` 前先看单测把替身挂在哪个对象上
+
+**教训**：0.2.0 复审判 `src/i18n.ts` 用了 `globalThis.navigator`（规则要求用 `window` / `activeWindow`
+才能兼容 popout 窗口）。把读取改成 `window.navigator` 后 `npm test` 仍 93 项全绿 —— 因为
+`tests/i18n.test.ts` 替身的是 `globalThis.navigator`，而运行时代码已经不看它了。这时测试通过
+**不代表行为还对**：`window.navigator` 在 node 下不存在，走不到替身，四条「回落到浏览器语言」的
+用例会静默退化成「永远返回 en」。改完才发现，是因为核对了 diff 里两侧的对象。
+
+**对策**：运行时读哪个对象，替身就挂在哪个对象上，两者必须同批改。node 环境没有 `window`，
+`src/i18n.ts` 的写法是 `typeof window === "undefined" ? "" : window.navigator?.language` ——
+新增任何浏览器 API 回落都照此兜底。复审偏好 `window` / `activeWindow` 而非 `globalThis`，
+后者取的是主窗口，popout 里会拿错。
 
 ### 纯重构的等价性靠 worktree 双构建 + 归一化哈希，不靠肉眼
 
@@ -453,5 +514,7 @@ incomplete"）约 4 分钟才转 `Completed`；只看到「Checking for releases
   [GLOSSARY.md](../GLOSSARY.md)
 - 双击手势归属、教学提示为何不进设置 → [docs/adr/](adr/)
 - 设置刷新如何保留手动视角、渲染为何串行化 → ADR 0004 / 0005
+- `pele` 布局的宿主依赖（入口、加载方式、消毒口径、`--pele-*` 变量）与宿主自带 MathJax 的局限 →
+  [docs/obsidian-internals.md](obsidian-internals.md)「宿主内置的 Pele」；取舍 → ADR 0006
 - 对比图文案的 mermaid 文法三条约束（状态名 / ER 关系标签 / 时序图 `as`）、逐条词法依据，
   以及对比图的选材口径（长宽比量测判据）→ `tests/browser/capture-diagrams.ts` 文件头注释
