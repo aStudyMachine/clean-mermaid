@@ -118,7 +118,7 @@ own diamond.
 | --- | --- |
 | Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
 | Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
-| Layout | Default layout (ELK/Dagre/Pele), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
+| Layout | Default layout (ELK/Dagre/Pele), ELK options (sub-page: merge edges, node placement strategy), auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |
 | Rendering | Enable Clean Mermaid rendering, render as image, `%% cm: %%` directives, decision node shape (compact diamond / mermaid square) |
 | Export | PNG resolution (1×/2×/3×), PNG background (theme/transparent) |

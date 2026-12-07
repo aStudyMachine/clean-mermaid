@@ -159,6 +159,34 @@ API：`SettingGroupItem = SettingDefinition | SettingDefinitionPage`（`obsidian
 取载荷）。流程细节见 [.agents/skills/obsidian-plugin-release/SKILL.md](../.agents/skills/obsidian-plugin-release/SKILL.md)
 第 3 / 6 节，这里只记「为什么会误判」。
 
+**补充（2026-12-07，0.3.0）**：bsk 的 `navigate` 到**同一 URL 不会重新加载**，轮询会一直读到旧快照
+`Pending`——必须带查询串强制刷新（`…clean-mermaid?t=$(date +%s)`）。同一页还并列着历史条目，判定前
+把 group 的 `Ref` 与本次 SHA 对齐：那轮唯一一条 Error 属于旧的 Failed 预览 `e480a4c`，新条目没有
+Error，只看「页面上有 Error」会把已通过的扫描误判成失败。
+
+### 代码侧守卫的级别要和复审对齐：只报 Warning 的规则不能写成硬失败
+
+**教训**：2026-12-07 发 0.3.0 时，`release.yml` 的 `document.createElement` 守卫（对齐
+`obsidianmd/prefer-create-el`）写成命中即失败，dry-run 当场红；而社区复审对该规则只判 **Warning**，
+且两处命中（`src/pele-runtime.ts`、`src/svg-utils.ts` 的测量容器）必须能在无 Obsidian 替身的纯 Chrome
+harness 里跑，用不了 `createEl`。守卫比复审更严，等于给发版窗口凭空加一道死路。
+
+**对策**：守卫只把**复审判 Error 的规则**做成硬失败；Warning 级规则用 `echo "::warning::…"` 打印命中，
+不置失败标志。规则级别以最近一次预览/复审正文为准，别按规则名猜；降级处写注释说明日期与理由，
+防止后人「顺手升回」。
+
+### 插件详情页的介绍区读仓库默认分支 README，但有缓存
+
+**教训**：`community.obsidian.md/plugins/<id>` 的介绍区不存快照，渲染的是仓库默认分支的 README——
+改 README 推 main 即会同步，不需要发版或点重扫。但页面自身有缓存：2026-12-07 推完对比区改版后
+立刻抓取（`WebFetch`）仍是旧的小标题与说明段，`raw.githubusercontent.com/<repo>/HEAD/README.md`
+却已是新版。
+
+**对策**：先对 raw HEAD 确认内容已推，再带 `?t=$(date +%s)` 重取页面核对。实测响应头为
+`Cache-Control: private, no-cache`，旧内容来自服务端的数据缓存而非浏览器/CDN（Cloudflare 是
+`DYNAMIC`），刷新窗口不可控——0.3.0 推完 7 分钟后仍读到旧版。不要为此发版或重复点
+「Check for new releases」；向维护者汇报时区分「已同步到仓库」与「页面缓存已刷新」，后者晚些再核。
+
 ## 宿主 UI 与交互
 
 ### `aria-label` 就是 Obsidian 的悬浮提示数据源，与 `title` 并存必然双气泡

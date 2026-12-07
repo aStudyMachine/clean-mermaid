@@ -109,7 +109,7 @@ flowchart LR
 | --- | --- |
 | 语言（置顶） | 自动（跟随 Obsidian）、English、简体中文、日本語、한국어 |
 | 外观 | 浅色/深色主题、跟随 Obsidian 明暗、固定主题 |
-| 布局 | 默认布局（ELK/Dagre/Pele）、ELK `mergeEdges`、ELK `nodePlacementStrategy`、自适应方式、最大放大倍率、最大高度 |
+| 布局 | 默认布局（ELK/Dagre/Pele）、ELK 专属子页（合并连线、节点排布策略）、自适应方式、最大放大倍率、最大高度 |
 | 交互 | Ctrl/Cmd + 滚轮缩放、拖拽平移、工具条显示方式、双击操作（展开查看 / 复位缩放 / 不响应） |
 | 渲染 | 启用 Clean Mermaid 渲染、图片化渲染、`%% cm: %%` 指令支持、判断节点形状（紧凑菱形 / mermaid 正方形） |
 | 导出 | PNG 分辨率（1×/2×/3×）、PNG 背景（主题/透明） |

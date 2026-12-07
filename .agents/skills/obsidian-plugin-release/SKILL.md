@@ -131,6 +131,7 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 3. **对开发分支 HEAD 跑 `Review branch` 预览扫描**：`https://community.obsidian.md/account/plugins/<plugin-id>/review-branch`，输入框填 branch / tag / 完整 SHA（留空 = 默认分支），点 `Run preview scan`，等条目从 `Pending` 变 `Completed`，**正文里没有 Error 级才继续**。规则只看文件内容、与提交哈希无关，所以在开发分支上扫、合并不改变结论；扫描尚未通过前不要合并默认分支。预览覆盖代码侧（Source code / CSS lint / Behavior / Dependencies），**但不含 `Releases` 与 `Build verification` 两节**（它没有 release 资产可比），所以产物侧结论仍要靠第 7 步的三方哈希。
    - 点完会**跳到插件详情页** `community.obsidian.md/account/plugins/<plugin-id>`，结果不在 review-branch 表单页看。
    - 该页是服务端渲染快照，**条目状态不会自己更新**：判定前先重新导航一次，否则一直读到 `Pending` 会误判「扫描卡住」。判定方式是读条目的 group 文本 `Date : … Version／Ref : X Commit : <Pending|Completed|Failed>`，轮询间隔 ≥60 秒。
+   - 用 bsk 轮询时，**导航到同一 URL 不会重新加载**，必须带查询串强制刷新（`…plugins/<plugin-id>?t=$(date +%s)`）。页面上还并列着历史条目，判定前把 group 的 `Ref` 与本次 SHA 对齐 —— 旧 Failed 条目里的 Error 不算本次结果。
    - 实测耗时：预览约 3 分钟，2026-11-23 一轮在 2.5 分钟仍 `Pending`、第 4 分钟才转 `Completed`（正式 release 复审 1–2 分钟）。`Pending` 期间只先出部分小节 —— 此时缺项**不代表失败**；反过来，`Completed` 结果里**没有出现的小节代表该组无发现**（本次只有 CSS LINT 与 DEPENDENCIES，没有 SOURCE CODE 就是干净的），不要当成扫描没跑完。
 4. 合到默认分支并推送 —— **这一步同时让 workflow 变得可触发**。
 5. **断言合并提交与预览提交的文件树一致**：`git diff --stat <预览的SHA> <合并提交>` 必须为空（`git rev-parse <SHA>^{tree}` 两值相同），用这个零成本断言替代对合并提交的重复扫描。**不为空说明默认分支上有开发分支没有的改动**，预览没有覆盖那些文件 —— 停下来，对合并提交补扫一次，无 Error 才继续。

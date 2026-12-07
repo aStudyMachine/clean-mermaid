@@ -2,9 +2,9 @@
 
 滚动删除：完成一项即删一行，不留历史。
 
-1. [ ] **复审长期「不修」项**（0.1.12 复审 Completed、无 Error，Build verification、两项产物签名和
+1. [ ] **复审长期「不修」项**（0.3.0 复审 Completed、无 Error，Build verification、两项产物签名和
    依赖检查均通过；理由只记在这里，别写进 `CHANGELOG.md` 或 Release 说明）：
-   - `main.js` 为 5,549,118 字节，超过 Obsidian Sync Standard 的单文件同步上限。插件保留完整的
+   - `main.js` 为 5,549,794 字节，超过 Obsidian Sync Standard 的单文件同步上限。插件保留完整的
      Mermaid 图表类型，因为裁剪会缩小与原生渲染的兼容范围。
    - `styles.css` 仅剩 2 处 `!important`（`.cm-core-hidden` 与 live-guard 守卫规则）：对抗官方异步追加、
      可能带内联样式的输出，摘掉会官方图与卡片同显；
