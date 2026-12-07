@@ -15,8 +15,7 @@ import type { RenderedDiagram } from "./render-engine";
  */
 export function centerSvgHorizontally(svg: SVGSVGElement): void {
 	const host = document.createElement("div");
-	host.style.cssText =
-		"position:absolute;visibility:hidden;width:0;height:0;overflow:hidden;pointer-events:none";
+	host.className = "cm-measure-host";
 	host.appendChild(svg);
 	document.body.appendChild(host);
 	try {

@@ -498,3 +498,20 @@ body.theme-dark .cm-card {
 .cm-theme-status.cm-invalid {
 	color: var(--text-error);
 }
+
+/* ---------------------------------------------------------------- 测量容器 */
+/* 渲染期临时挂进文档取计算样式与图形边界，取完即移除：不参与布局、不可见、不吃指针。
+   类名对应 src/pele-runtime.ts 的探针与 src/svg-utils.ts 的测量宿主。 */
+.cm-measure-host {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* 比宿主可能给 `.mermaid` 的 display 规则高一级，确保探针不参与布局。 */
+.mermaid.cm-measure-probe {
+	display: none;
+}

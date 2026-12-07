@@ -114,8 +114,7 @@ function resolveAppearance(request: RenderRequest, overrides: Record<string, unk
 	const fontSize = Number.parseFloat(String({ ...variables, ...overrides }.fontSize ?? "14"));
 
 	const probe = document.createElement("span");
-	probe.className = "mermaid";
-	probe.style.display = "none";
+	probe.className = "mermaid cm-measure-probe";
 	document.body.appendChild(probe);
 	try {
 		const computed = getComputedStyle(probe);
@@ -133,7 +132,7 @@ function resolveAppearance(request: RenderRequest, overrides: Record<string, unk
 				colors[field] = getComputedStyle(probe).borderTopLeftRadius;
 			} else {
 				// 先清再设：值不合法时浏览器会忽略赋值，清掉才不会沿用上一个字段的颜色。
-				probe.style.color = "";
+				probe.style.removeProperty("color");
 				probe.style.color = inherited || colors[field];
 				colors[field] = getComputedStyle(probe).color;
 			}
