@@ -51,7 +51,8 @@ settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](ht
 
 ## Installation
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the latest release.
+1. Download `main.js`, `manifest.json` and `styles.css` from the
+   [latest release](https://github.com/aStudyMachine/clean-mermaid/releases/latest).
 2. Put them into `<your-vault>/.obsidian/plugins/clean-mermaid/`.
 3. Enable **Clean Mermaid** in *Settings → Community plugins*.
 
@@ -134,10 +135,12 @@ own diamond.
   download.
 - **Obsidian version.** Requires Obsidian 1.14.4 or newer.
 - **Pele needs Obsidian 1.15+.** Pele is the renderer Obsidian started bundling in 1.15. On older
-  versions the Pele option is greyed out and those diagrams use the default layout. Pele diagrams
-  follow the Pele that ships with your Obsidian, so an app update can change how they look. Theme
-  colours are an approximate match, and `$$` math formulas are not supported under Pele (switch
-  that diagram to ELK or Dagre).
+  versions the Pele item is disabled in the layout menu and Pele is not listed in settings (a
+  saved Pele default stays visible so you can change it); diagrams that still ask for Pele fall
+  back to the default layout (or ELK when the default itself is Pele) with a one-time notice.
+  Pele diagrams follow the Pele that ships with your Obsidian, so an app update can change how
+  they look. Theme colours are an approximate match, and `$$` math formulas are not supported
+  under Pele (switch that diagram to ELK or Dagre).
 - **Bundled renderer.** The plugin ships its own renderer, so it does not depend on the Mermaid
   version bundled with Obsidian; that makes `main.js` larger than a typical plugin (a few MB).
 - **Disabling** the plugin restores Obsidian's own Mermaid rendering and leaves nothing behind.
@@ -149,7 +152,8 @@ I also maintain another plugin, [**Sub Page**](https://github.com/aStudyMachine/
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions, build and test commands, and the manual
-acceptance checklist.
+acceptance checklist. Report bugs in [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)
+with your Obsidian and plugin versions, steps to reproduce, and a minimal Mermaid source.
 
 ## License
 

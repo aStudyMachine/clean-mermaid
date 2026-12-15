@@ -17,7 +17,7 @@ Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모
 
 ## 주요 기능
 
-- **카드 표시**: 읽기 보기와 라이브 미리보기에서 다이어그램을 테두리가 있는 카드에 담아 가운데에 배치합니다.
+- **모든 ` ```mermaid ` 코드 블록을 이 플러그인이 렌더링**(읽기 보기와 라이브 미리보기): 다이어그램을 가운데에 배치하고 편집기 너비에 맞춰 자동 조정하는 테두리 카드에 담아 도구 모음을 표시합니다.
 - **기본 레이아웃은 ELK**: 복잡한 순서도를 계층적으로 배치합니다. 전체 또는 개별 다이어그램의 레이아웃을 Dagre 또는 Pele로 바꿀 수 있습니다.
 - **Pele(Obsidian 1.15 이상 내장 렌더러)**: 개별 다이어그램 또는 전체 다이어그램에서 선택하면 Obsidian이 직접 그릴 때와 같은 배치가 됩니다. 카드 기능은 그대로이며 테마 색상은 근사하게 대응됩니다.
 - **자동 맞춤**: 다이어그램을 창 너비에 맞추고, 세로로 긴 다이어그램이 표시 영역을 지나치게 많이 차지하지 않도록 높이를 제한합니다.
@@ -105,7 +105,7 @@ flowchart LR
 
 - Mermaid 블록을 렌더링하는 플러그인은 하나만 켜세요. 다른 렌더러가 감지되면 Clean Mermaid가 한 번 알립니다.
 - ELK는 순서도, 상태 다이어그램, 클래스 다이어그램, ER 다이어그램 등 레이아웃을 바꿀 수 있는 유형에 적용됩니다. 시퀀스 다이어그램, 원형 차트, 간트 차트 등은 고유 레이아웃을 사용합니다.
-- Pele는 Obsidian 1.15 이상에서 사용할 수 있습니다. 이전 버전에서는 Pele 항목이 비활성화되고 해당 다이어그램은 기본 레이아웃으로 표시됩니다. Pele 다이어그램은 Obsidian에 포함된 Pele을 따르므로 앱 업데이트로 모양이 바뀔 수 있습니다. 테마 색상은 근사하게 대응되며, `$$` 수식은 지원하지 않습니다(해당 다이어그램을 ELK 또는 Dagre로 전환하세요).
+- **Pele는 Obsidian 1.15 이상이 필요합니다.** Pele는 Obsidian 1.15부터 함께 제공되는 렌더러입니다. 이전 버전에서는 레이아웃 메뉴의 Pele 항목이 비활성화되고 설정에 Pele가 표시되지 않습니다(저장된 기본 레이아웃이 Pele이면 변경할 수 있도록 유지됩니다). Pele을 요청하는 다이어그램은 기본 레이아웃으로 대체되며(기본 레이아웃 자체가 Pele이면 ELK), 안내가 한 번 표시됩니다. Pele 다이어그램은 Obsidian에 포함된 Pele을 따르므로 앱 업데이트로 모양이 바뀔 수 있습니다. 테마 색상은 근사하게 대응되며, `$$` 수식은 지원하지 않습니다(해당 다이어그램을 ELK 또는 Dagre로 전환하세요).
 - 데스크톱 Obsidian 1.14.4 이상을 지원합니다. 내보내기에는 브라우저 다운로드 기능을 사용합니다.
 - 렌더러가 포함되어 있어 Obsidian에 내장된 Mermaid 버전에 의존하지 않습니다. `main.js` 크기는 수 MB입니다.
 - 플러그인을 끄면 Obsidian의 기본 Mermaid 표시로 돌아갑니다.
@@ -114,12 +114,16 @@ flowchart LR
 
 [**Sub Page**](https://github.com/aStudyMachine/sub-page)는 Obsidian 노트에 계층 구조를 추가하는 별도 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page)
 
-## 문제 제보 및 기여
+## 기여
 
-[GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)에 Obsidian과 플러그인 버전, 재현 절차, 공유할 수 있는 최소한의 Mermaid 코드를 첨부해 주세요. 개발 및 검증 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+개발 및 검증 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요. 문제는 [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)에 Obsidian과 플러그인 버전, 재현 절차, 공유할 수 있는 최소한의 Mermaid 코드와 함께 보고해 주세요.
 
 ## 라이선스
 
 [MIT](LICENSE) © Clean Mermaid contributors
 
 포함된 Mermaid와 종속 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)에서 확인할 수 있습니다.
+
+---
+
+English docs: [README.md](README.md) · [CONTRIBUTING.md](CONTRIBUTING.md)

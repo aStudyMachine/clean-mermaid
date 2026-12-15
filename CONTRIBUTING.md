@@ -6,7 +6,7 @@ Thanks for helping! Please keep the plugin's scope small and predictable.
 
 ## Requirements
 
-- Node.js 18 or newer (developed with Node 24 / npm 11) and npm
+- Node.js 22 or newer (CI runs Node 22; developed with Node 24 / npm 11) and npm
 - Obsidian desktop for manual testing — the plugin declares `isDesktopOnly: true`, so mobile is
   neither supported nor tested
 
@@ -90,7 +90,17 @@ into a committed file.
 | `scripts/resolve-vault.mjs` | Vault name ↔ path resolution via Obsidian's registry (pure matching kept separate from file reads, so it is unit-testable) |
 | `scripts/scan-asar.mjs` | Re-checks the Obsidian internals behind `docs/obsidian-internals.md` after an upgrade |
 | `scripts/verify-takeover.mjs` | Asserts, item by item, the Obsidian-side facts the takeover and the Pele layout depend on; run it after an Obsidian upgrade |
+| `scripts/import-meta-shim.js` | esbuild `inject` shim that supplies `import.meta.url` when bundling ESM dependencies into the CommonJS `main.js` |
 | `env.example` | Template for `.local/.env` — where each machine records its own paths as key–value pairs (never committed) |
+
+## Documentation
+
+- [GLOSSARY.md](GLOSSARY.md) — the shared terms for this project (card, canvas, layout, expanded view, plain block).
+- [docs/adr/](docs/adr/) — decisions that are hard to reverse and the reasoning behind them.
+- [docs/obsidian-internals.md](docs/obsidian-internals.md) — Obsidian and mermaid internals the takeover, themes and Pele layout rely on; re-check them after an Obsidian upgrade.
+- [docs/agent-lessons.md](docs/agent-lessons.md) — pitfalls and checks learned across development sessions.
+- [docs/pele-migration.md](docs/pele-migration.md) — measurements behind the shelved full renderer replacement and the optional Pele layout.
+- [AGENTS.md](AGENTS.md) — the same map plus guardrails for coding agents.
 
 ## Guidelines
 
@@ -209,8 +219,9 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     formula shows an error card pointing to ELK / Dagre, and a syntax error shows Pele's line
     number. With *Default layout* set to Pele, open a note fresh in both views: the diagrams come up
     as Pele straight away. Reload the plugin and check that a per-diagram Pele choice persists.
-    Where an Obsidian without Pele is available (1.14.x), check that *Pele* is greyed out in the
-    menu and that a saved Pele choice falls back to the default layout with a one-time notice.
+    Where an Obsidian without Pele is available (1.14.x), check that settings does not list
+    *Pele* (a saved Pele default stays visible) and that *Pele* is disabled in the layout menu;
+    a saved Pele choice falls back to the default layout with a one-time notice.
 16. Discoverability: the very first card rendered after installing shows a one-off notice that a
     double-click opens the diagram expanded (it does not repeat); until a diagram has been expanded,
     hovering a card shows the *Double-click the diagram to expand* label left of the toolbar buttons

@@ -45,7 +45,7 @@ Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 
 
 ## 安装
 
-1. 从最新 Release 下载 `main.js`、`manifest.json`、`styles.css`。
+1. 从[最新 Release](https://github.com/aStudyMachine/clean-mermaid/releases/latest)下载 `main.js`、`manifest.json`、`styles.css`。
 2. 放入 `<你的 Vault>/.obsidian/plugins/clean-mermaid/`。
 3. 在 *设置 → 第三方插件* 中启用 **Clean Mermaid**。
 
@@ -123,9 +123,10 @@ flowchart LR
   饼图、甘特图等使用自有布局，不受影响。
 - **仅桌面。** Obsidian 移动端不会加载本插件；导出一律走浏览器下载。
 - **Obsidian 版本。** 需要 Obsidian 1.14.4 或更高版本。
-- **Pele 需要 Obsidian 1.15+。** Pele 是 Obsidian 从 1.15 起内置的渲染器。更低版本里 Pele 选项置灰，
-  这类图按默认布局渲染。Pele 图跟随 Obsidian 自带的那份 Pele，应用更新后画法可能随之变化；主题颜色为
-  近似对应，`$$` 公式在 Pele 下不支持（把该图切回 ELK 或 Dagre）。
+- **Pele 需要 Obsidian 1.15+。** Pele 是 Obsidian 从 1.15 起内置的渲染器。更低版本里「布局」菜单中的
+  Pele 项置灰，设置中不列出 Pele（已保存的默认布局为 Pele 时保留显示以便修改）；仍要求 Pele 的图
+  按默认布局渲染（默认布局本身是 Pele 时按 ELK），并提示一次。Pele 图跟随 Obsidian 自带的那份 Pele，
+  应用更新后画法可能随之变化；主题颜色为近似对应，`$$` 公式在 Pele 下不支持（把该图切回 ELK 或 Dagre）。
 - **自带渲染引擎。** 不依赖 Obsidian 内置的 Mermaid 版本，因此 `main.js` 比一般插件大（数 MB）。
 - **禁用插件**后图表恢复为 Obsidian 自带的 Mermaid 渲染，不会留下任何改动。
 
@@ -136,6 +137,7 @@ flowchart LR
 ## 参与贡献
 
 协作规范、构建与测试命令、手动验收清单见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)。
+遇到问题请在 [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues) 报告，并附上 Obsidian 与插件版本、复现步骤和最小 Mermaid 源码。
 
 ## 许可证
 

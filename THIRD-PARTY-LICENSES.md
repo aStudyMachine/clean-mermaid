@@ -48,7 +48,7 @@ Source: <https://github.com/mermaid-js/mermaid>
 
 ## DOMPurify — MPL-2.0 **or** Apache-2.0
 
-`dompurify@3.4.16` is dual-licensed; this project uses it under **Apache-2.0**
+`dompurify@3.5.1` is dual-licensed; this project uses it under **Apache-2.0**
 (<https://github.com/cure53/DOMPurify>).
 
 ## robust-predicates — Unlicense
@@ -115,7 +115,7 @@ own npm tarball (`node_modules/<name>/LICENSE` after `npm install`).
 | `es-toolkit` | 1.52.0 | MIT | <https://github.com/toss/es-toolkit> |
 | `internmap` | 2.0.3 | ISC | <https://github.com/mbostock/internmap> |
 | `json5` | 2.2.3 | MIT | <https://github.com/json5/json5> |
-| `katex` | 0.16.47 | MIT | <https://github.com/KaTeX/KaTeX> |
+| `katex` | 0.18.10 | MIT | <https://github.com/KaTeX/KaTeX> |
 | `khroma` | 2.1.0 | MIT | <https://github.com/fabiospampinato/khroma> |
 | `layout-base` | 1.0.2 | MIT | <https://github.com/iVis-at-Bilkent/layout-base> |
 | `lodash-es` | 4.18.1 | MIT | <https://github.com/lodash/lodash> |

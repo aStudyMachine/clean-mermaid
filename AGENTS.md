@@ -51,7 +51,8 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   不要再加移动端分支或移动端文案 —— 真机从未实测。
 - **Obsidian 1.15 已把官方 mermaid 换成 Pele**（1.15.0 于 2026-11-02 发布；`lib/pele.min.js` 在 1.14.5
   的包里就已随包分发）。这意味着「自带 mermaid 12 + ELK」的相对优势有保质期；整体替换的实测数据与
-  分阶段方案在 [docs/pele-migration.md](docs/pele-migration.md)，动渲染层前先读它。
+  搁置结论在 [docs/pele-migration.md](docs/pele-migration.md)，按图可选 Pele 的取舍见
+  [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md)，动渲染层前先读它们。
 - **兼容口径按实测写**：`minAppVersion` 取唯一实测过的 Obsidian 版本（现 1.14.4），因为接管依赖未公开的
   选择器与钩子；要下调它先用 `scripts/scan-asar.mjs --allow-stale` 复核目标版本，再看 `docs/obsidian-internals.md`。
 - **本机运行版本 ≠ 安装目录版本**：Windows 自动更新把新包下到 `%APPDATA%\obsidian\obsidian-<版本>.asar`
@@ -116,6 +117,13 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   里「形状表 / `question` 恒为正方形 / `{}` 走 `diamond` 键」三条后再放行，不要改成动态 require 之类把它糊过去。
 - 会话中踩坑、修正了既有认知或建立了新的可复用验证方式后，主动提议把「教训 → 对策」补录进
   [docs/agent-lessons.md](docs/agent-lessons.md)，经维护者确认后落档；与既有文档重复的内容引用而不复制。
+- **文档分工与单一事实源**：变更过程看 git 历史；难反转决策写 `docs/adr/`；宿主 / mermaid 逆向事实写
+  [docs/obsidian-internals.md](docs/obsidian-internals.md)；可复用踩坑与核对写
+  [docs/agent-lessons.md](docs/agent-lessons.md)；发布流程写
+  [.agents/skills/obsidian-plugin-release/SKILL.md](.agents/skills/obsidian-plugin-release/SKILL.md)；
+  README / CHANGELOG 只写用户可感知内容。同一事实只维护一处，其余处引用。过程性计划 / 日志不进仓库
+  （放 `.agents/plan/` 等忽略目录）。增删文档时同步本文件文档地图并检查本地相对链接；依赖版本以
+  `package-lock.json` 为准。
 
 ## 常用命令
 

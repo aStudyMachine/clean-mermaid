@@ -6,7 +6,7 @@
 
 ## 环境要求
 
-- Node.js 18 或更高版本，以及 npm（开发环境为 Node 24 / npm 11）
+- Node.js 22 或更高版本，以及 npm（CI 使用 Node 22，开发环境为 Node 24 / npm 11）
 - 手动测试需要 Obsidian 桌面端 —— 插件声明 `isDesktopOnly: true`，移动端既不支持也不测
 
 ## 本地准备
@@ -84,7 +84,17 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 | `scripts/resolve-vault.mjs` | 库名 ↔ 路径的换算（读 Obsidian vault 注册表；纯判定与文件读取分开，便于单测） |
 | `scripts/scan-asar.mjs` | Obsidian 升级后重新核对 `docs/obsidian-internals.md` 里的逆向结论 |
 | `scripts/verify-takeover.mjs` | 把接管与 Pele 布局依赖的 Obsidian 侧事实逐条断言；升级 Obsidian 后跑它 |
+| `scripts/import-meta-shim.js` | esbuild `inject` 垫片：把 ESM 依赖打进 CommonJS 的 `main.js` 时补上 `import.meta.url` |
 | `env.example` | `.local/.env` 的模板 —— 各台机器把自己的路径以键值对记在那里，不入库 |
+
+## 文档地图
+
+- [GLOSSARY.md](GLOSSARY.md) —— 项目共用词汇（卡片、画布、布局、展开查看、plain 块等）。
+- [docs/adr/](docs/adr/) —— 难反转决策及其理由。
+- [docs/obsidian-internals.md](docs/obsidian-internals.md) —— 接管、主题与 Pele 布局依赖的 Obsidian / mermaid 逆向结论；升级 Obsidian 后要重新核对。
+- [docs/agent-lessons.md](docs/agent-lessons.md) —— 跨会话沉淀的踩坑经验与核对手段。
+- [docs/pele-migration.md](docs/pele-migration.md) —— 整体替换 mermaid 搁置前的调研与实测数据，以及可选 Pele 布局的由来。
+- [AGENTS.md](AGENTS.md) —— 同一份文档地图，另含给 coding agent 的护栏。
 
 ## 实现约定
 
@@ -178,8 +188,8 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
     选为 Pele 得到同样的图；切换明暗或主题后颜色跟着变；`$$` 公式显示指向
     ELK / Dagre 的错误卡片，语法错误显示 Pele 的行号。把「默认布局」设为 Pele 后在两个视图里
     新打开一篇笔记：图表直接以 Pele 呈现。重载插件，确认单图的 Pele 选择仍在。
-    有不含 Pele 的 Obsidian（1.14.x）环境时，确认菜单里「Pele」置灰，已保存的 Pele 选择
-    回落到默认布局并提示一次。
+    有不含 Pele 的 Obsidian（1.14.x）环境时，确认设置里不列出 Pele（已保存的默认布局为 Pele 时保留显示）、
+    菜单里「Pele」置灰，已保存的 Pele 选择回落到默认布局并提示一次。
 16. 发现性：装好插件首次渲染出卡片时弹一次「双击图表即可展开查看」的提示（之后不再弹）；
     还没展开过图表前，悬停卡片可见工具条左侧的「双击图表也能展开」标签（窄分栏下允许截断），展开任意
     一张图后各卡片的标签一并消失；`⤢` 的悬停提示只写「展开图表」，全插件图标按钮只出一个气泡（见下一项）。

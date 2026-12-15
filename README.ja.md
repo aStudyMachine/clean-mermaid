@@ -17,7 +17,7 @@ Clean Mermaid は、Obsidian の ` ```mermaid` コードブロックを、余白
 
 ## 主な機能
 
-- **カード表示**：閲覧ビューとライブプレビューで、図を枠付きのカードに収め、中央に配置します。
+- **すべての ` ```mermaid ` コードブロックをこのプラグインが描画**（閲覧ビューとライブプレビュー）：図を中央に配置し、エディターの幅に合わせて自動調整する、細い枠線のカードに収め、ツールバーを重ねて表示します。
 - **既定で ELK を使用**：複雑なフローチャートを階層的に配置します。すべての図、または図ごとに Dagre または Pele へ切り替えられます。
 - **Pele（Obsidian 1.15 以降に内蔵のレンダラー）**：図ごと、またはすべての図で選ぶと、Obsidian 自身が描くのと同じ配置になります。カードの機能はそのまま使え、テーマの色は近似的に対応付けられます。
 - **自動調整**：ペインの幅に合わせて図を調整し、縦長の図が表示領域を占めすぎないよう高さを制限します。
@@ -105,7 +105,7 @@ flowchart LR
 
 - Mermaid ブロックの描画を担当するプラグインは一つだけ有効にしてください。他のレンダラーを検出した場合は、一度だけ通知します。
 - ELK はレイアウトを差し替えられるフローチャート、状態図、クラス図、ER 図などに適用されます。シーケンス図や円グラフ、ガントチャートは各図の標準レイアウトで表示されます。
-- Pele は Obsidian 1.15 以降で使えます。それ以前のバージョンでは Pele の項目がグレーアウトされ、該当する図は既定のレイアウトで描画されます。Pele の図は Obsidian に同梱された Pele に従うため、アプリの更新で見た目が変わることがあります。テーマの色は近似的な対応で、`$$` の数式には対応していません（その図を ELK または Dagre に切り替えてください）。
+- **Pele は Obsidian 1.15 以降が必要です。** Pele は Obsidian が 1.15 から同梱を始めたレンダラーです。それ以前のバージョンでは、レイアウトメニューの Pele 項目が無効になり、設定にも Pele は表示されません（保存済みの既定レイアウトが Pele の場合は変更できるよう残ります）。Pele を指定した図は既定のレイアウトで描画されます（既定のレイアウト自体が Pele の場合は ELK）。このとき一度だけ通知します。Pele の図は Obsidian に同梱された Pele に従うため、アプリの更新で見た目が変わることがあります。テーマの色は近似的な対応で、`$$` の数式には対応していません（その図を ELK または Dagre に切り替えてください）。
 - デスクトップ版 Obsidian 1.14.4 以降に対応します。書き出しはブラウザーのダウンロード機能を使います。
 - 描画エンジンを同梱しているため、Obsidian の内蔵 Mermaid のバージョンに依存しません。`main.js` のサイズは数 MB です。
 - プラグインを無効にすると、Obsidian 標準の Mermaid 表示に戻ります。
@@ -114,12 +114,16 @@ flowchart LR
 
 [**Sub Page**](https://github.com/aStudyMachine/sub-page) は、Obsidian でノートを階層化する別のプラグインです。サイドバーで子ページを探したり、ノート内に子ページを一覧やカードで表示したりできます。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/sub-page)
 
-## 問題の報告と開発への参加
+## 貢献
 
-[GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues) に、Obsidian とプラグインのバージョン、再現手順、共有できる最小限の Mermaid コードを添えてください。開発方法と確認手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+[CONTRIBUTING.md](CONTRIBUTING.md) に開発方法と確認手順をまとめています。[GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues) に報告するときは、Obsidian とプラグインのバージョン、再現手順、共有できる最小限の Mermaid コードを添えてください。
 
 ## ライセンス
 
 [MIT](LICENSE) © Clean Mermaid contributors
 
 同梱する Mermaid と依存ライブラリのライセンスは [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) に記載しています。
+
+---
+
+English docs: [README.md](README.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
