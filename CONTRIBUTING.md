@@ -104,41 +104,24 @@ into a committed file.
 
 ## Guidelines
 
-- Keep the plugin namespace on every CSS class (`cm-`) and on every directive (`%% cm:... %%`).
-- Use `plugin.t(english, chinese, japanese, korean)` for user-facing strings and `pick(language, …)`
-  in modules without the plugin instance (`src/i18n.ts`).
-- Pure logic belongs in `fit.ts` / `themes.ts` style modules so it stays testable.
-- A module that unit tests import must not import the `obsidian` package at runtime: that package
-  ships typings only (`"main": ""`), so the import cannot resolve outside Obsidian. Keep pure
-  helpers (directive parsing, fit math, theme resolution, i18n) in modules free of it — `block.ts`,
-  `main.ts` and `settings.ts` are the ones bound to Obsidian.
+Coding guardrails (the `cm-` namespace, user-facing strings via `src/i18n.ts`, modules that stay free
+of Obsidian, no global writes, Pele routing, and no local paths in committed files) are maintained in
+[AGENTS.md](AGENTS.md); change them there rather than duplicating them here.
+
 - The render cache key and the card signature must cover **every** input that changes the SVG —
   theme *content* (`themeIdentity`, not the theme id), layout, ELK options, the diagram source, and
   the appearance in plain mode. A narrower key silently replays a stale diagram. The Pele engine
   keys on the theme identity (the appearance in plain mode), the source and a revision counter that
   `invalidatePele()` bumps whenever the appearance or the fonts change.
-- Do not patch globals (no `window.mermaid` swapping, no global `mermaid.initialize` side effects);
-  per-diagram configuration is injected as a directive instead. Pele is only ever read: the plugin
-  calls `window.pele.render()` per render and never touches the host's shared config or registries.
-- `pele` is a layout value like `elk` and `dagre`, but it must be routed to the Pele engine before it
-  can reach mermaid (see `src/renderer.ts`): mermaid warns about an unknown layout name and then
-  silently falls back to dagre, and the plugin silences that warning.
-- No local machine paths, vault names or personal data in any committed file.
 
 ## Commits & pull requests
 
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-  `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `chore: ...`.
+Commit messages, README / contribution-guide sync, and CHANGELOG / GitHub Release note rules are
+maintained in [AGENTS.md](AGENTS.md) (Conventional Commits; review records and verification details
+stay out of user-facing notes).
+
 - Keep pull requests focused; describe **why** the change is needed.
-- Keep the four READMEs (`README.md`, `README.zh-CN.md`, `README.ja.md`, `README.ko.md`) and both
-  contribution guides (`CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`) in sync when behaviour, settings
-  or directives change.
 - Bump `manifest.json` + `versions.json` in release PRs only.
-- `CHANGELOG.md` and GitHub Release notes are for ordinary users. Describe relevant features,
-  fixes, behaviour changes, compatibility and necessary usage instructions. Internal maintenance
-  may be summarised in one sentence; do not detail implementation, refactoring, developer tooling,
-  CI/deployment workflows, metadata cleanup, branding edits or community submission/review work.
-  Review decisions and verification records belong in `TODO.md`.
 
 ## Manual acceptance checklist
 

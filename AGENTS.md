@@ -5,14 +5,16 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
 
 文档地图（改动前先读对应那份，避免重复劳动）：
 [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) / [README.ja.md](README.ja.md) / [README.ko.md](README.ko.md) 特性与用法 ·
-[CONTRIBUTING.md](CONTRIBUTING.md) 环境、目录结构、实现约定、手动验收清单 ·
+[CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) 环境、目录结构、手动验收清单与贡献流程 ·
 [GLOSSARY.md](GLOSSARY.md) 卡片 / 画布 / 布局 / 展开查看 / plain 块等术语的唯一口径（含「不要用哪个词」） ·
 [docs/adr/](docs/adr/) 难反转、后来者会问「为什么这么干」的决策记录 ·
 [docs/obsidian-internals.md](docs/obsidian-internals.md) 动渲染 / 主题 / 接管前必读的逆向结论 ·
 [docs/agent-lessons.md](docs/agent-lessons.md) 跨会话踩坑经验与对策（agent 共识，补录规则见文内） ·
 [docs/pele-migration.md](docs/pele-migration.md) 用 Pele 整体替换内置 mermaid 的调研与实测数据（**整体替换已搁置**；按图可选 Pele 的取舍见 ADR 0006），动渲染层前先读 ·
+[.agents/skills/obsidian-plugin-release/SKILL.md](.agents/skills/obsidian-plugin-release/SKILL.md) 社区复审、发版与收尾流程 ·
 [CHANGELOG.md](CHANGELOG.md) 版本变更记录（发版时补条目） ·
-[TODO.md](TODO.md) 当前待办（完成即删）
+[TODO.md](TODO.md) 当前待办（完成即删） ·
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) 随包 npm 依赖与许可清单（版本以 `package-lock.json` 为准）
 
 ## 动手前必知的事实
 
@@ -29,10 +31,12 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   try/catch 是必要的兜底，保留它。
 - **自带运行时**：插件用自己打包的 mermaid，全局 `mermaid.initialize` 只在首次渲染前调用一次；
   按图配置全部通过注入 `%%{init: …}%%` 指令实现。多条 init 指令深合并、**后出现者覆盖先出现者**。
-- **`pele` 是第三个布局值，选它的图交给宿主内置的 Pele**：Obsidian 1.15 起官方用 Pele 渲染 Mermaid；
-  插件不自带 Pele，`main.ts` 在后台 `await loadMermaid()` 之后读全局 `pele`，交给 `src/pele-runtime.ts`。
-  取舍（为什么是布局值而不是独立维度、为什么不自带、为什么不在 Pele 下排公式）与后果见
-  [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md)。
+- **`pele` 是第三个布局值，选它的图交给宿主内置的 Pele**（Obsidian 1.15 起官方用 Pele 渲染 Mermaid，
+  1.15.0 于 2026-11-02 发布，`lib/pele.min.js` 在 1.14.5 就已随包分发）：插件不自带 Pele，`main.ts` 在后台
+  `await loadMermaid()` 之后读全局 `pele`，交给 `src/pele-runtime.ts`。为什么是布局值而不是独立维度、为什么
+  不自带、为什么不在 Pele 下排公式，以及整体替换的实测数据与搁置结论，见
+  [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md) 与
+  [docs/pele-migration.md](docs/pele-migration.md)。
 - **`pele` 绝不能漏给 mermaid**：mermaid 12 对未注册的布局名只告警一声然后回落 dagre，而我们把它的
   `logLevel` 压到了 `fatal` —— 漏过去就是「选了 Pele 却静默拿到 Dagre」，验证页和肉眼都容易放过。
   分流只在 `src/renderer.ts`；合法取值与解析规则（单图选择 > 指令 > 默认布局、plain 块、没有 Pele 的
@@ -49,10 +53,6 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   门控与四条逆向结论见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
 - **只声明桌面**：`manifest.json` 的 `isDesktopOnly` 为 `true`，导出（`src/export.ts`）一律走浏览器下载，
   不要再加移动端分支或移动端文案 —— 真机从未实测。
-- **Obsidian 1.15 已把官方 mermaid 换成 Pele**（1.15.0 于 2026-11-02 发布；`lib/pele.min.js` 在 1.14.5
-  的包里就已随包分发）。这意味着「自带 mermaid 12 + ELK」的相对优势有保质期；整体替换的实测数据与
-  搁置结论在 [docs/pele-migration.md](docs/pele-migration.md)，按图可选 Pele 的取舍见
-  [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md)，动渲染层前先读它们。
 - **兼容口径按实测写**：`minAppVersion` 取唯一实测过的 Obsidian 版本（现 1.14.4），因为接管依赖未公开的
   选择器与钩子；要下调它先用 `scripts/scan-asar.mjs --allow-stale` 复核目标版本，再看 `docs/obsidian-internals.md`。
 - **本机运行版本 ≠ 安装目录版本**：Windows 自动更新把新包下到 `%APPDATA%\obsidian\obsidian-<版本>.asar`
@@ -60,16 +60,14 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   Roaming 那份为准 —— `scripts/scan-asar.mjs` 与 `scripts/extract-obsidian-mermaid.mjs` 不传路径时自动取它，
   传了比它旧的会直接拦下来（`--allow-stale` 才放行）。要判断真实版本看 `%APPDATA%\obsidian\obsidian.log`
   的 `Loading updated app package` 或窗口标题；只查安装目录就下结论，会得到「版本更低、某 API 不存在」的错答案。
-- **复审 Failed 会让插件在社区目录搜不到**（维护者 2026-10-12 实测确认，不是观感问题而是发布阻断）：
-  出现 **Error 级**条目就会把整次 release 复审打成 Failed。而且**同版本号重发不会重算**——结论按
-  `version` 缓存（同一 commit 的 branch 预览是 Completed，release 条目却仍报修复前的旧行号），
-  唯一出路是**发一个新版本**。所以代码侧结论必须前置到发版之前拿到，别指望原地修好。
-- **前置手段是 `Review branch` 预览扫描**：`community.obsidian.md/account/plugins/<id>/review-branch`
-  可对任意 branch / tag / SHA 跑同一套自动检查，不需要 release。但要知道它的边界 —— **预览没有
-  `Releases` 与 `Build verification` 两节**（没有 release 资产可比），所以体积、attestation、
-  byte-for-byte 复现这三项它给不出结论，仍要靠 dry-run + 三方 sha256。已知 Error 级只来自
-  Source code 规则；产物类问题会不会也打成 Error 尚未证实。
-- 更细的逆向结论与 mermaid 12 配置语义：见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
+- **复审 Failed 会让插件在社区目录搜不到，且同版本号重发不会重算**：出现 Error 级条目会把整次 release
+  复审打成 Failed；结论按 `version` 缓存（同一 commit 的 branch 预览是 Completed，release 条目却仍报
+  修复前的旧行号），唯一出路是**发一个新版本**，所以代码侧结论必须前置到发版前。前置手段是
+  `Review branch` 预览扫描（`community.obsidian.md/account/plugins/<id>/review-branch`，可对任意
+  branch / tag / SHA 跑，不需要 release），但它没有 `Releases` / `Build verification` 两节，体积、
+  attestation、byte-for-byte 复现仍要靠 dry-run + 三方 sha256。已知 Error 级只来自 Source code 规则；
+  产物类问题会不会也打成 Error 尚未证实。机制与实测见 [docs/agent-lessons.md](docs/agent-lessons.md)
+  与发布技能。
 
 ## 护栏
 
@@ -102,7 +100,7 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   设置项「判断节点形状」可整体退回原生正方形，`%% cm:plain %%` 恒用原生。别把它扩大成第二类改写。
 - 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)` 或 `pick(language, …)`（`src/i18n.ts`）；已渲染卡片靠 signature 里的语言字段触发重建来换文案，命令面板条目在语言变更时重新注册。
 - **图标按钮的悬浮提示只走 `setTooltip(el, 文案)`，绝不同时写 `title`**：Obsidian 按 `aria-label`（`setTooltip` 写的就是它）渲染自己的气泡，浏览器又为 `title` 弹一个原生提示，结果同一个按钮上叠着两个气泡。多态按钮（查看器的自适应开关）换文案也只改 `aria-label`。
-- 会被单测导入的模块不要在运行时 `import "obsidian"`（该包只有类型声明 `"main": ""`，离开 Obsidian 无法解析）；纯逻辑留在 `directives.ts` / `decision-shape.ts` / `fit.ts` / `layout.ts` / `themes.ts` / `pele-theme.ts` / `i18n.ts` / `serial-queue.ts`。
+- 会被单测导入的模块不要在运行时 `import "obsidian"`（该包只有类型声明 `"main": ""`，离开 Obsidian 无法解析）；无 Obsidian 依赖的模块留在 `directives.ts` / `diagram-layout.ts` / `decision-shape.ts` / `fit.ts` / `hints.ts` / `layout.ts` / `themes.ts` / `pele-theme.ts` / `i18n.ts` / `serial-queue.ts`。
   也别假设 `window` / `navigator` 一定在 —— vitest 跑在 `node` 环境，取浏览器语言这类回落要先
   `typeof window === "undefined"` 兜底；同理，单测替换浏览器对象时要挂在**运行时代码实际读取的那个对象**上
   （读 `window.navigator` 就替身 `window`），挂错位置会让「不存在」被当成「取到了空值」继续往下走。
@@ -121,15 +119,12 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   [docs/obsidian-internals.md](docs/obsidian-internals.md)；可复用踩坑与核对写
   [docs/agent-lessons.md](docs/agent-lessons.md)；发布流程写
   [.agents/skills/obsidian-plugin-release/SKILL.md](.agents/skills/obsidian-plugin-release/SKILL.md)；
-  README / CHANGELOG 只写用户可感知内容。同一事实只维护一处，其余处引用。过程性计划 / 日志不进仓库
-  （放 `.agents/plan/` 等忽略目录）。增删文档时同步本文件文档地图并检查本地相对链接；依赖版本以
-  `package-lock.json` 为准。
+  README / CHANGELOG 只写用户可感知内容。同一事实只维护一处，其余处引用。增删文档时同步本文件文档地图并检查本地相对链接；依赖版本以 `package-lock.json` 为准。
 
 ## 常用命令
 
 - `npm run build`：类型检查（src + tests）+ 生产构建
-- `npm test`：vitest 单测，只覆盖无 Obsidian 依赖的纯模块（`directives` / `decision-shape` / `fit` /
-  `layout` / `themes` / `pele-theme` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
+- `npm test`：vitest 单测，只覆盖无 Obsidian 依赖的纯模块（`directives` / `diagram-layout` / `decision-shape` / `fit` / `layout` / `themes` / `pele-theme` / `i18n` / `hints` / `serial-queue` / `scripts/resolve-vault`）
 - `npm run test:harness`：用无头 Chrome / Edge 跑 `tests/browser/` 的三张真实渲染验证页（主题 × 布局、
   主题与缓存不变量、Pele 布局），任一检查不过就返回非零退出码；升级 mermaid、改 `renderer.ts` /
   `mermaid-runtime.ts` / `pele-*.ts` 前必跑。`pele.html` 依赖 `npm run extract-pele` 从本机 Obsidian 1.15+

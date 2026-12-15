@@ -98,35 +98,19 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 
 ## 实现约定
 
-- 所有 CSS 类名保持 `cm-` 命名空间，所有指令保持 `%% cm:... %%` 前缀。
-- 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)`，无插件实例的模块用 `pick(language, …)`（见 `src/i18n.ts`）。卡片工具条、`⋯` 菜单、错误卡片、
-  展开查看器与提示里都不要留下硬编码标签。
-- 纯逻辑放到 `fit.ts` / `themes.ts` 这类模块里，保持可测试性。
-- 会被单测导入的模块不得在运行时 `import` `obsidian` 包：该包只有类型声明（`"main": ""`），离开
-  Obsidian 就无法解析。指令解析、自适应计算、主题选择、i18n 这些纯逻辑要放在不依赖它的模块里 ——
-  绑定 Obsidian 的是 `block.ts`、`main.ts`、`settings.ts`。
+编码护栏（`cm-` 命名空间、用户可见文案走 `src/i18n.ts`、无 Obsidian 依赖模块、不改写全局、Pele 分流、提交里不出现本机路径）统一维护在 [AGENTS.md](AGENTS.md)；规则变更改那一处，不要在这里另抄一份。
+
 - 渲染缓存键与卡片 signature 必须覆盖所有会影响 SVG 的输入：主题**内容**（用 `themeIdentity`，不是
   主题 id）、布局、ELK 选项、图表源码，以及 plain 模式下的明暗。少一项就会静默回放旧图。Pele 引擎的
   键是主题身份（plain 模式下是明暗）、图表源码，再加一个版本号 —— 外观或字体每变一次，`invalidatePele()`
   就让它加一。
-- 不要改写全局对象（不替换 `window.mermaid`、不产生全局 `mermaid.initialize` 副作用）；
-  按图配置一律通过注入指令实现。Pele 只读不写：每次渲染调 `window.pele.render()`，
-  不碰宿主共享的配置与注册表。
-- `pele` 与 `elk`、`dagre` 一样是布局值，但必须在到达 mermaid 之前被分给 Pele 引擎（见 `src/renderer.ts`）：
-  mermaid 对未注册的布局名只告警一声就静默回落 dagre，而插件把那条告警压掉了。
-- 任何提交进仓库的文件里都不得出现本机路径、vault 名称或个人信息。
 
 ## 提交与 PR
 
-- 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`feat: ...`、
-  `fix: ...`、`docs: ...`、`refactor: ...`、`chore: ...`。
+提交信息、四语 README / 贡献指南同步与 CHANGELOG / GitHub Release 说明规则统一维护在 [AGENTS.md](AGENTS.md)（遵循 Conventional Commits；复审记录与验证细节不写进面向用户的说明）。
+
 - PR 保持聚焦，并在描述里说明**为什么**需要这个改动。
-- 行为、设置或指令变更时，同步更新四份 README（`README.md`、`README.zh-CN.md`、`README.ja.md`、
-  `README.ko.md`）与两份贡献指南（`CONTRIBUTING.md`、`CONTRIBUTING.zh-CN.md`）。
 - 仅在发布 PR 里更新 `manifest.json` 与 `versions.json` 的版本号。
-- `CHANGELOG.md` 与 GitHub Release 说明面向普通用户，具体说明与用户相关的功能、修复、行为变化、
-  兼容性及必要的使用方式。内部维护可以一句概括，不展开实现细节、重构、开发工具、CI / 部署流程、
-  元数据清理、品牌措辞调整或社区上架 / 复审内容。复审决定与验证记录留在 `TODO.md`。
 
 ## 手动验收清单
 
