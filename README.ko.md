@@ -112,7 +112,10 @@ flowchart LR
 
 ## 관련 플러그인
 
-[**Sub Page**](https://github.com/aStudyMachine/sub-page)는 Obsidian 노트에 계층 구조를 추가하는 별도 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page)
+| 플러그인 | 설명 |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Obsidian 노트에 계층 구조를 추가하는 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. Clean Mermaid와 독립적입니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | 보관함의 HTML 파일을 독립된 카드(iframe)로 삽입해 읽기 보기와 라이브 미리보기에서 렌더링합니다. 콘텐츠에 맞춰 높이를 측정하고 크기를 조절할 수 있는 뷰어로 엽니다. 데스크톱 Obsidian 1.15.0 이상이 필요합니다. Clean Mermaid와 독립적입니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/html-frame) |
 
 ## 기여
 

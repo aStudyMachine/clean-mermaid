@@ -147,7 +147,10 @@ own diamond.
 
 ## My other plugins
 
-I also maintain another plugin, [**Sub Page**](https://github.com/aStudyMachine/sub-page): Notion-like nested pages for Obsidian — browse them in the sidebar, and list a note's sub-pages as a list or card grid inside the note. If you want to add that kind of hierarchy to your notes, take a look. It is independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/sub-page)
+| Plugin | Description |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Notion-like nested pages for Obsidian — browse them in the sidebar, and list a note's sub-pages as a list or card grid inside the note. Independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | Embed HTML files from your vault as isolated cards in Reading view and Live Preview — content-measured height and a resizable viewer. Requires Obsidian 1.15.0 or later on desktop. Independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/html-frame) |
 
 ## Contributing
 

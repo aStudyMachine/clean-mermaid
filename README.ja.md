@@ -112,7 +112,10 @@ flowchart LR
 
 ## 関連プラグイン
 
-[**Sub Page**](https://github.com/aStudyMachine/sub-page) は、Obsidian でノートを階層化する別のプラグインです。サイドバーで子ページを探したり、ノート内に子ページを一覧やカードで表示したりできます。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/sub-page)
+| プラグイン | 説明 |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Obsidian でノートを階層化するプラグインです。サイドバーで子ページを探したり、ノート内に子ページを一覧やカードで表示したりできます。Clean Mermaid とは独立しています。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | 保管庫の HTML ファイルを独立したカード（iframe）として埋め込み、閲覧ビューとライブプレビューで表示します。高さは内容に合わせて計測され、サイズ変更できるビューアーで開けます。デスクトップ版 Obsidian 1.15.0 以降が必要です。Clean Mermaid とは独立しています。[コミュニティプラグインのページ](https://community.obsidian.md/plugins/html-frame) |
 
 ## 貢献
 

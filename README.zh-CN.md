@@ -132,7 +132,10 @@ flowchart LR
 
 ## 我的其他插件
 
-我还维护了另一个插件 [**Sub Page**](https://github.com/aStudyMachine/sub-page)：Obsidian 类 Notion嵌套页面，可在侧边栏浏览，也能在笔记内以列表或卡片形式列出子页面。如果你想给笔记加上这种层级结构，可以看看它。它与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/sub-page)
+| 插件 | 说明 |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Obsidian 类 Notion 嵌套页面，可在侧边栏浏览，也能在笔记内以列表或卡片形式列出子页面。与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | 把库里的 HTML 文件嵌入为隔离卡片（iframe），在阅读视图与实时预览中渲染，高度按内容实测，支持可调整大小的展开查看器。需要桌面端 Obsidian 1.15.0 及以上。与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/html-frame) |
 
 ## 参与贡献
 
