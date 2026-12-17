@@ -1,6 +1,6 @@
 # AGENTS.md — clean-mermaid 开发约定
 
-Obsidian 插件：接管 vault 内所有 ` ```mermaid ` 代码块，渲染为卡片式图表（自带 mermaid 12、
+Obsidian 插件：接管 vault 内所有 ` ```mermaid ` 代码块，渲染为卡片式图表（自带 mermaid 13、
 ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG 导出、主题与单图指令）。
 
 文档地图（改动前先读对应那份，避免重复劳动）：
@@ -29,28 +29,40 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   `registerMarkdownCodeBlockProcessor("mermaid", …, -100)` 排在它之前接管。
 - **重复注册会抛异常**："同一语言已有代码块处理器"时会抛 `already registered`，`main.ts` 里那段
   try/catch 是必要的兜底，保留它。
-- **自带运行时**：插件用自己打包的 mermaid，全局 `mermaid.initialize` 只在首次渲染前调用一次；
-  按图配置全部通过注入 `%%{init: …}%%` 指令实现。多条 init 指令深合并、**后出现者覆盖先出现者**。
+- **自带运行时**：插件用自己打包的 mermaid 13，先 `await mermaid.registerPlugins([elkLayouts])`，
+  再 `mermaid.initialize` 一次；按图配置全部通过注入 `%%{init: …}%%` 指令实现。多条 init 指令深合并、
+  **后出现者覆盖先出现者**。ELK 在 v13 是独立包（`@mermaid-js/layout-elk`），没注册成功会静默回落
+  内置 `layered`，所以 `mermaid-runtime.ts` 会在请求 `elk` 时检查 `result.warnings` 的
+  `ELK_NOT_INSTALLED` 并抛错，不能只看图出没出来。
 - **`pele` 是第三个布局值，选它的图交给宿主内置的 Pele**（Obsidian 1.15 起官方用 Pele 渲染 Mermaid，
   1.15.0 于 2026-11-02 发布，`lib/pele.min.js` 在 1.14.5 就已随包分发）：插件不自带 Pele，`main.ts` 在后台
   `await loadMermaid()` 之后读全局 `pele`，交给 `src/pele-runtime.ts`。为什么是布局值而不是独立维度、为什么
   不自带、为什么不在 Pele 下排公式，以及整体替换的实测数据与搁置结论，见
   [docs/adr/0006-pele-as-optional-layout.md](docs/adr/0006-pele-as-optional-layout.md) 与
   [docs/pele-migration.md](docs/pele-migration.md)。
-- **`pele` 绝不能漏给 mermaid**：mermaid 12 对未注册的布局名只告警一声然后回落 dagre，而我们把它的
-  `logLevel` 压到了 `fatal` —— 漏过去就是「选了 Pele 却静默拿到 Dagre」，验证页和肉眼都容易放过。
+- **`pele` 绝不能漏给 mermaid**：mermaid 对未注册/未知的布局名只告警一声然后回落内置 `layered`，而我们把它的
+  `logLevel` 压到了 `fatal` —— 漏过去就是「选了 Pele 却静默拿到别的布局」，验证页和肉眼都容易放过。
   分流只在 `src/renderer.ts`；合法取值与解析规则（单图选择 > 指令 > 默认布局、plain 块、没有 Pele 的
   宿主上回落）只在 `src/layout.ts`。Pele 下主题是近似映射（`src/pele-theme.ts`：`themeVariables` →
   `--pele-*`），「判断节点形状」不生效，`$$` 公式会报错卡片。
-- **节点观感由注入指令里的 `look: "classic"` 决定**：mermaid 12 每个图种段自带 `look: "neo"`（节点投影 +
-  被硬编码抬高的内边距），`buildInitConfig` 注入**顶层** `look` 一条就能全图种关掉；同一处还把
-  `state` / `flowchart` 的 `minNodeWidth` 放开到 0、`wrappingWidth` 放宽到 400，让节点贴着文字量尺寸。
-  动这几行等于改整个插件的观感，取值依据与逆向结论见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
-- **判断节点（`{}`）的菱形是贴着文字量画的，不走配置**：mermaid 内置的 `question` 恒为正方形
+- **主题观感在 mermaid 13 由 `theme` 决定，v12 的 `look` 已移除**：`buildInitConfig` 不再注入 `look`
+  （会报 `LOOK_REMOVED` 警告）；插件主题走 `theme: "base"` + `themeVariables`（与 v12 兼容的派生），
+  plain 模式必须用 `classic` / `classic-dark`（v13 的 `default` / `dark` 是全新配色，不是旧版观感）。
+  仍把 `state` / `flowchart` 的 `minNodeWidth` 放开到 0、`wrappingWidth` 放宽到 400，让节点贴着文字量尺寸。
+  动这几处等于改整个插件的观感，依据见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
+- **`themeVariables` 指令值有字符白名单**：带连字符的字体栈会被静默清空并盖掉顶层 `fontFamily`，
+  所以 `mermaid-runtime.ts` 注入前剥掉主题变量里的 `fontFamily`，字体统一由 `initialize({ fontFamily })`
+  提供。别把 `fontFamily` 加回 `themeVariables`。
+- **判断节点（`{}`）的菱形是贴着文字量画的**：mermaid 内置的 `diamond` 恒为正方形
   （边长 = 文字宽 + 文字高 + 2×padding），一行短标签会被裹进一大片空白；配置里没有任何形状或宽高比
-  开关，所以我们在自己打包那份 mermaid 的形状表上把处理器包一层，只重写几何。改这个观感去
+  开关，所以我们在自己打包那份 mermaid 的形状上覆写 `@mermaid-js/shared/shapes/basic` 的
+  `diamond.size`（返回 `decisionBox` 的宽高），顶点与连线内缩由 v13 按新包围盒现算。改这个观感去
   `src/decision-shape.ts`（等比贴字 + 宽高比夹在 `DECISION_MIN_ASPECT`–`DECISION_MAX_ASPECT`），
-  门控与四条逆向结论见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
+  机制与门控见 [docs/obsidian-internals.md](docs/obsidian-internals.md)。
+- **v13 不引可选插件，两个能力有明确边界**：不引 `@mermaid-js/plugin-html-labels`（HTML 标签只在挂载
+  DOM 后显示，卡片与导出走 `<img src="data:image/svg+xml">` 无法使用；默认 SVG `<text>` 标签能画常见
+  内联格式与链接，表格/div 等退为字面文本）；不引 `@mermaid-js/plugin-math`（`$$…$$` 公式按字面文本显示，
+  测试页按此断言）。两者变化要写进 CHANGELOG / Release 与 README 相关口径。
 - **只声明桌面**：`manifest.json` 的 `isDesktopOnly` 为 `true`，导出（`src/export.ts`）一律走浏览器下载，
   不要再加移动端分支或移动端文案 —— 真机从未实测。
 - **兼容口径按实测写**：`minAppVersion` 取唯一实测过的 Obsidian 版本（现 1.14.4），因为接管依赖未公开的
@@ -94,8 +106,8 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   已知 Error 级规则抄成 grep 的本地兜底，不能替代预览扫描。
 - 提交信息遵循 Conventional Commits；提交与推送等维护者明确要求后再做。
 - CSS 类名与指令保持 `cm-` 命名空间；按图配置走注入指令，全局 mermaid 状态不被改写。
-  **唯一例外**：判断节点的菱形几何靠替换插件**自己打包那份** mermaid 的形状表实现
-  （`installCompactDecisionShape`），因为几何不在任何配置里、`%%{init}%%` 与 CSS 都够不到
+  **唯一例外**：判断节点的菱形几何靠覆写插件**自己打包那份** `@mermaid-js/shared` 的 `diamond.size`
+  实现（`installCompactDecisionShape`），因为几何不在任何配置里、`%%{init}%%` 与 CSS 都够不到
   （依据见 [docs/obsidian-internals.md](docs/obsidian-internals.md)）。Obsidian 官方那份 mermaid 不受影响，
   设置项「判断节点形状」可整体退回原生正方形，`%% cm:plain %%` 恒用原生。别把它扩大成第二类改写。
 - 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)` 或 `pick(language, …)`（`src/i18n.ts`）；已渲染卡片靠 signature 里的语言字段触发重建来换文案，命令面板条目在语言变更时重新注册。
@@ -104,15 +116,18 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   也别假设 `window` / `navigator` 一定在 —— vitest 跑在 `node` 环境，取浏览器语言这类回落要先
   `typeof window === "undefined"` 兜底；同理，单测替换浏览器对象时要挂在**运行时代码实际读取的那个对象**上
   （读 `window.navigator` 就替身 `window`），挂错位置会让「不存在」被当成「取到了空值」继续往下走。
-- **mermaid 只在 `mermaid-runtime.ts` 里 import，Pele 则不 import 任何包**（宿主全局 `pele` 只由 `main.ts` 在
-  `loadMermaid()` 之后读出并交给 `pele-runtime.ts`）。上层（`block.ts` / `export.ts` / `viewer.ts` / `tests/browser/*`）一律走
+- **mermaid 只在 `mermaid-runtime.ts` 里 import；`@mermaid-js/layout-elk`、`@mermaid-js/shared` 也只允许在
+  同文件导入；Pele 不 import 任何包**（宿主全局 `pele` 只由 `main.ts` 在 `loadMermaid()` 之后读出并交给
+  `pele-runtime.ts`）。上层（`block.ts` / `export.ts` / `viewer.ts` / `tests/browser/*`）一律走
   `renderer.ts`（按 `layout` 分流）与 `render-engine.ts`（类型契约）；SVG 字符串的通用处理放 `svg-utils.ts`。
   这是换渲染器（见 [docs/pele-migration.md](docs/pele-migration.md)）能只改一个实现文件的前提，
   不要为了少写一个文件又把 `import mermaid`、读 `window.pele` 或 `normalizeSvg` 搬回上层。
-- **mermaid 版本已固定，升级版本需先在本地验证渲染行为再提交（四套主题着色、ELK/Dagre 差异、指令合并优先级）**；
-  升级还会在构建期直接报 `Could not resolve "mermaid/dist/chunks/mermaid.core/chunk-<hash>.mjs"` ——
-  那是判断节点形状补丁依赖的内部 chunk 文件名，**解析失败要当真**，重新核对 `docs/obsidian-internals.md`
-  里「形状表 / `question` 恒为正方形 / `{}` 走 `diamond` 键」三条后再放行，不要改成动态 require 之类把它糊过去。
+- **mermaid 版本已固定（13.0.0），升级前先核对 [docs/obsidian-internals.md](docs/obsidian-internals.md)
+  「mermaid 13 的配置语义」并在本地跑验证（四套主题着色、ELK/layered 差异、指令合并优先级、
+  `themeVariables` 字体栈清洗、`diamond.size` 契约）**：`mermaid`、`@mermaid-js/layout-elk`、
+  `@mermaid-js/shared` 三者钉同一精确版本；ELK 注册与 `ELK_NOT_INSTALLED` 校验、`diamond.size`
+  覆写都在 `src/mermaid-runtime.ts`，升级后 `npm run test:harness` 的三页必须全过。v12 的
+  `look` / `flowchart.htmlLabels` / `question` 形状表处理器与内部 chunk hash 均已作废，别按旧结论改。
 - 会话中踩坑、修正了既有认知或建立了新的可复用验证方式后，主动提议把「教训 → 对策」补录进
   [docs/agent-lessons.md](docs/agent-lessons.md)，经维护者确认后落档；与既有文档重复的内容引用而不复制。
 - **文档分工与单一事实源**：变更过程看 git 历史；难反转决策写 `docs/adr/`；宿主 / mermaid 逆向事实写

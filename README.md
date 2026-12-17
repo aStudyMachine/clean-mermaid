@@ -139,10 +139,14 @@ own diamond.
   saved Pele default stays visible so you can change it); diagrams that still ask for Pele fall
   back to the default layout (or ELK when the default itself is Pele) with a one-time notice.
   Pele diagrams follow the Pele that ships with your Obsidian, so an app update can change how
-  they look. Theme colours are an approximate match, and `$$` math formulas are not supported
-  under Pele (switch that diagram to ELK or Dagre).
-- **Bundled renderer.** The plugin ships its own renderer, so it does not depend on the Mermaid
-  version bundled with Obsidian; that makes `main.js` larger than a typical plugin (a few MB).
+  they look. Theme colours are an approximate match.
+- **Bundled renderer.** The plugin ships its own renderer (Mermaid 13), so it does not depend on
+  the Mermaid version bundled with Obsidian; that makes `main.js` larger than a typical plugin
+  (a few MB).
+- **Diagram labels.** Labels are drawn as SVG text: common inline formatting and links work, while
+  raw HTML blocks such as tables or divs inside labels show as plain text, and `$$...$$` math
+  inside diagram labels is shown as source text instead of being typeset. Math in note Markdown is
+  unaffected.
 - **Disabling** the plugin restores Obsidian's own Mermaid rendering and leaves nothing behind.
 
 ## My other plugins

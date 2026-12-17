@@ -193,7 +193,9 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     the text stays fully inside it, edges meet the diamond's sides rather than floating, and
     `classDef` fill/stroke still applies. *Settings → Rendering → Decision node shape* switches
     between the compact diamond and mermaid's square one and re-renders existing cards; `%% cm:plain %%`
-    blocks keep mermaid's square diamond regardless of that setting.
+    blocks keep mermaid's square diamond regardless of that setting. Labels containing `<br/>` break into
+    two lines, `click A "https://example.com"` and similar links work, rich HTML such as tables renders
+    as plain text, and `$$...$$` stays as source text rather than being typeset in every layout.
 15. Pele layout (needs Obsidian 1.15+): choose *Layout → Pele* for a flowchart. It is drawn with
     Pele's own arrangement — decision diamonds keep Pele's 1.6:1 shape whatever *Decision node
     shape* says — and zoom, the expanded view, PNG/SVG export, copy image and copy source all work

@@ -249,7 +249,55 @@ API：`SettingGroupItem = SettingDefinition | SettingDefinitionPage`（`obsidian
 
 **对策**：失败分支里 `disconnect()`、置空观察器与徽标/菜单引用，并释放插件级的菜单占用。
 
-## 改第三方打包内部（mermaid 形状表）
+## mermaid 13 适配（2026-12，升级 12.1.0 → 13.0.0）
+
+### 指令里的 `themeVariables` 值会被静默清空，字体栈别放进去
+
+**教训**：v13 从示意图源码里的 `%%{init}%%` 接收 `themeVariables` 时用 `^[\d "#%(),.;A-Za-z]+$` 校验值；
+`-apple-system, BlinkMacSystemFont, "Segoe UI", …` 字体栈因连字符 `-` 不匹配被**静默置空**（没有
+warning 返回），而空串还会覆盖 `initialize` 的顶层 `fontFamily`，结果整张图字体丢失。插件四套内置主题
+的 `variables` 都带这个字体栈。
+
+**对策**：注入 `themeVariables` 前剥掉 `fontFamily`，字体统一由 `initialize({ fontFamily:
+SYSTEM_FONT_STACK })` 提供；`tests/browser/render-entry.ts` 记录 `hasFontStack` 断言（解析结果含
+`PingFang SC`）。改主题变量相关代码时先跑这条验证。
+
+### ELK 在 v13 是可选布局包：漏注册静默回落 `layered`，只看图出没出来发现不了
+
+**教训**：v13 标准 `mermaid` 包不再内置 ELK；`layout: "elk"` 未注册 `@mermaid-js/layout-elk` 时不报错，
+只在 `result.warnings` 里放一个 `ELK_NOT_INSTALLED` 然后按内置 `layered` 画。插件把 `logLevel` 压到
+`fatal` 且不看 warnings，等于「选了 ELK 实际拿到别的布局」而验证页和肉眼都可能放过。
+
+**对策**：初始化先 `await mermaid.registerPlugins([elkLayouts])`；`mermaid-runtime.ts` 在请求 `elk` 时
+检查 `result.warnings` 并抛出明确错误。以后加任何布局/可选插件（math、html labels 等），同样在渲染
+结果里核对相关 warning 码，别只靠图能生成。
+
+### 判断节点改覆写 `diamond.size`；验证页选择器同步为 `g.node polygon`
+
+**教训**：v13 把形状改成纯几何对象，`@mermaid-js/shared/shapes/basic` 的 `diamond.size(tw, th, pads)`
+返回 `{w, h, dy}`，顶点/内缩自动跟随 W×H，旧的 `shapes.question` D3 处理器包装与 chunk 深导入全部
+失效。v13 的节点里 `<polygon>` 不再带 `.label-container` class（箭头是 `<path>`）。
+
+**对策**：只覆写 `diamond.size` 返回 `{ w: decisionBox(...).width, h: ..., dy: 0 }`，门控沿用模块开关 +
+串行队列（只在插件主题且 compact 时开启）。验证页用 `g.node polygon` 量几何，并分别断言 compact/
+native/plain 三种结果；真实渲染结果证明补丁生效。v13 里 state/block 的图形不再走 flowchart 的
+`diamond`（实测无 polygon），别沿用「同菱形处理器会一起变扁」的旧断言。
+
+### `<img>` 卡片架构注定用不了 v13 的 HTML 标签 / 公式插件
+
+**教训**：`@mermaid-js/plugin-html-labels` 的 HTML 标签只在把 SVG 挂进 DOM 后由 `mountHtmlLabels` /
+`bindFunctions` 渲染；插件卡片、查看器与导出都走 `<img src="data:image/svg+xml">`，拿到的是占位符
+（标签空白）。`@mermaid-js/plugin-math` 用 MathJax 画 SVG path，全内联会多约 1.87 MB。
+
+**对策**：插件不引这两个插件，接受 v13 默认 SVG `<text>` 标签与 `$$` 字面文本（分别有
+`HTML_NOT_RENDERED` / `MATH_NOT_RENDERED` 警告，不阻断渲染），把变化写入 CHANGELOG/README；验证页
+「math labels fall back to text」断言无 `<math>`/katex 且保留源文本。若未来要支持富 HTML 或公式，先改
+渲染架构再谈引插件。
+
+## 改第三方打包内部（mermaid 12 时期，已随 v13 重写作废，仅留历史）
+
+以下四条是 mermaid 12 的经验，**13.0.0 已不适用**，保留用于理解旧版本与复盘；现行结论看上一节和
+[docs/obsidian-internals.md](obsidian-internals.md)「mermaid 13 的配置语义」。
 
 ### 「自定义配置键能透传」是错觉，mermaid 只把已知键送到渲染期
 
@@ -470,12 +518,15 @@ Pele 图整体静默回落、没有任何报错。同类的还有「官方用哪
 
 ## 既有结论索引（引用，不在这里重复维护）
 
-- 动渲染接管路径、`docViewUpdate` 时序、`look: "classic"`、判断节点恒为正方形的 `question` 算法、
-  形状表别名键、`getBBox()` 不含自身 transform 等逆向结论 →
+- mermaid 13 适配：ELK 插件注册与 `ELK_NOT_INSTALLED` 校验、`themeVariables` 字体栈在指令里被静默清空、
+  `diamond.size` 覆写与 `g.node polygon` 选择器、可选 math/html 插件与 `<img>` 卡片架构的边界 →
+  [docs/obsidian-internals.md](obsidian-internals.md)「mermaid 13 的配置语义」与本文件「mermaid 13 适配」；
+  mermaid 12 时期的逆向结论已作废，作为历史留档在同文件「改第三方打包内部（mermaid 12 时期…）」
+- 动渲染接管路径、`docViewUpdate` 时序等宿主侧逆向结论 →
   [docs/obsidian-internals.md](obsidian-internals.md)
 - 壳版本 ≠ 实际运行版本、asar 一律以 Roaming 加载的那份为准 →
   AGENTS.md「动手前必知的事实」与 `.local/.env`（`scripts/obsidian-asar.mjs` 已做防呆校验）
-- main.js 体积（5,549,794 字节）与全部复审「不修」理由 → `TODO.md` 第 1 条
+- main.js 体积（升级 mermaid 13 后 4,470,918 字节）与复审「不修」理由 → `TODO.md` 第 1 条
 - mermaid 版本锁定与升级验证清单、i18n 文案、`cm-` 命名空间、部署目标与换库先问 → AGENTS.md 护栏
 - 复审与发布流程（预览扫描、抬版本、Release 双语格式、轮询到 Completed）→
   [.agents/skills/obsidian-plugin-release/SKILL.md](../.agents/skills/obsidian-plugin-release/SKILL.md)
