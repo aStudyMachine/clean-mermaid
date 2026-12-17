@@ -169,8 +169,15 @@
   插件 plain 模式因此注入 `classic` / `classic-dark` 才等于「旧版 Obsidian 原生外观」；
   自定义主题继续走 `theme: "base"` + `themeVariables`。
 - **节点尺寸配置**：`state` / `flowchart` 的 `minNodeWidth: 0` 与 `wrappingWidth: 400` 仍在 schema 中
-  且继续生效（`wrappingWidth` 是 `max-width`，调大只让长标签晚折行、不撑宽短节点）。`flowchart.curve`
-  默认值从 `basis` 改为 `rounded`，插件显式保留 `curve: "basis"` 维持旧观感。
+  且继续生效（`wrappingWidth` 是 `max-width`，调大只让长标签晚折行、不撑宽短节点）。
+- **ELK 走线的 `flowchart.curve`**：v12 的 ELK 渲染器无视 curve，路由点直接画成正交折线 + 半径约
+  7px 的 `Q` 圆角；v13 会把同一批路由点再经 `flowchart.curve` 插值器画出来，所以全局 `basis` 会把
+  直角拐点抹成大半径 `C` 圆弧。ELK 下插件在注入的 `%%{init}%%` 里单独写 `curve: "rounded"`（v13
+  默认值）：正交折线 + 半径 5 的 `A` 圆角，与 v12 ELK 观感一致，且边标签正好落在连线上。别用
+  `stepAfter`/`linear`/`step`：它们会重排拐点位置（拐点贴到目标节点上方 12px 处），但 ELK 的标签
+  坐标不变，D→E、E→G 等分支的「是/成功/申请售后…」标签会悬空离连线约 48px；`rounded` 保留
+  ELK 原始路由点，实测 10 个标签中心到连线最大距离 0.2px（`basis` 约 7.7px）。用户自己的指令排在
+  后面仍可覆盖。Dagre 等其它布局继续用 `initialize` 里的全局 `basis`。
 - **标签与公式**：v13 默认用 SVG `<text>` / `<tspan>` 画标签（`<br>` 拆成多个 tspan，`<b>`/`<i>` 等
   常见内联标签直接画成 SVG；链接输出 `<a href>` 并过滤自定义协议）。富 HTML 标签要另装
   `@mermaid-js/plugin-html-labels`，而且它只在把 SVG 挂进真实 DOM 后才显示（原始字符串里是占位符，

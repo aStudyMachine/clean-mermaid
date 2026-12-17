@@ -146,7 +146,14 @@ function buildInitConfig(request: RenderRequest): Record<string, unknown> {
 	// 官方默认的 120 会把所有节点夹成等宽、并把长标签折行；改成贴着文字量尺寸。
 	// `wrappingWidth` 是 max-width 而非固定宽，调大只会让长标签晚一点折，不会撑宽短节点。
 	init.state = { minNodeWidth: 0, wrappingWidth: 400 };
-	init.flowchart = { minNodeWidth: 0, wrappingWidth: 400 };
+	// v13 的 ELK 会把路由点再喂给 flowchart.curve 插值：全局 initialize 里的 `basis` 会把 v12 ELK
+	// 原本「正交折线 + 小圆角」画成大圆弧（C 三次贝塞尔）。ELK 下单独注入 v13 默认的 `rounded`：
+	// 正交折线 + 半径 5 的小圆角弧（A5,5），与 v12 观感一致；`stepAfter` 会重排拐点位置、让边标签
+	// 脱离连线悬空，不能用。用户自己的指令排在后面，仍可覆盖。
+	init.flowchart =
+		request.layout === "elk"
+			? { minNodeWidth: 0, wrappingWidth: 400, curve: "rounded" }
+			: { minNodeWidth: 0, wrappingWidth: 400 };
 
 	if (request.layout === "elk") {
 		const elk: Record<string, unknown> = {};

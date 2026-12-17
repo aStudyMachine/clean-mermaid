@@ -294,6 +294,18 @@ native/plain 三种结果；真实渲染结果证明补丁生效。v13 里 state
 「math labels fall back to text」断言无 `<math>`/katex 且保留源文本。若未来要支持富 HTML 或公式，先改
 渲染架构再谈引插件。
 
+### v13 的 ELK 走线别用 `stepAfter`：拐点会搬家，边标签悬空
+
+**教训**：v12 的 ELK 无视 `flowchart.curve`，直接按路由点画正交折线 + 半径约 7px 的 `Q` 圆角。
+v13 会把同一批路由点交给 curve 插值器：全局 `basis` 把折角画成大圆弧（`C` 30 段）；`stepAfter`
+虽然回到直角，却会重排拐点（贴到目标节点上方 12px 处），而边标签坐标仍用 ELK 的旧值，D→E、E→G
+的「是」和「成功」等 5 个标签离连线 37–48px 悬空。只比节点坐标与连接关系看不出来。
+
+**对策**：ELK 注入 `flowchart.curve: "rounded"`（正交折线 + `A5,5` 小圆角；保留 ELK 原始路由点，
+无跨线跳弧，实测 10 个标签中心到连线最大 0.2px）。动走线时用 DOM `getPointAtLength` 量每个
+`g.edgeLabel` 中心到全部边路径的最近距离，并统计 path 里的 `C` / `A4.37` 命令数。详见
+[docs/obsidian-internals.md](obsidian-internals.md)「ELK 走线的 `flowchart.curve`」。
+
 ## 改第三方打包内部（mermaid 12 时期，已随 v13 重写作废，仅留历史）
 
 以下四条是 mermaid 12 的经验，**13.0.0 已不适用**，保留用于理解旧版本与复盘；现行结论看上一节和
