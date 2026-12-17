@@ -1,6 +1,6 @@
 {
   "name": "clean-mermaid",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Render Mermaid diagrams as clean cards for Obsidian — ELK layout, auto-fit and centering, zoom/pan, image preview, PNG/SVG export, built-in and custom themes.",
   "main": "main.js",
   "scripts": {
@@ -25,14 +25,16 @@
     "flowchart"
   ],
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@codemirror/view": "6.38.6",
+    "@mermaid-js/layout-elk": "13.0.0",
+    "@mermaid-js/shared": "13.0.0",
     "json5": "2.2.3",
-    "mermaid": "12.1.0",
+    "mermaid": "13.0.0",
     "yaml": "2.9.1"
-  },
-  "overrides": {
-    "katex": "^0.18.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

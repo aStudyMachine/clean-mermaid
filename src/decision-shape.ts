@@ -1,9 +1,10 @@
 /**
  * 判断节点（菱形）的几何。纯计算，不碰 mermaid 运行时，可单测。
  *
- * mermaid 内置的 `question` 把菱形画成**正方形**：边长 = 文字宽 + 文字高 + 2×padding。
- * 于是 135×20 的单行标签会被撑成 179×179 的空壳。这里把它拉成固定宽高比的扁菱形，
- * 让形状贴着文字量走。
+ * mermaid 内置的 `diamond`（v12 的 `question` 形状）把菱形画成**正方形**：
+ * 边长 = 文字宽 + 文字高 + 2×padding。于是 135×20 的单行标签会被撑成 179×179 的空壳。
+ * 这里把它拉成固定宽高比的扁菱形，让形状贴着文字量走；mermaid-runtime 用本函数覆写
+ * `diamond.size`，顶点与连线内缩由 mermaid 按新包围盒现算。
  */
 
 /**
@@ -55,7 +56,7 @@ export function decisionBox(labelWidth: number, labelHeight: number, padding: nu
 	return { width: 2 * halfWidth, height: 2 * halfHeight };
 }
 
-/** mermaid 内置 `question` 的算法，只用来做对照与回归断言。 */
+/** mermaid 内置 `diamond` 的算法，只用来做对照与回归断言。 */
 export function legacyDecisionBox(labelWidth: number, labelHeight: number, padding: number): ShapeBox {
 	const side = labelWidth + labelHeight + 2 * padding;
 	return { width: side, height: side };

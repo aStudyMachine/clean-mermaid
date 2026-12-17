@@ -37,8 +37,8 @@ export async function renderDiagram(request: RenderRequest): Promise<RenderedDia
 	if (request.layout !== "pele") {
 		return engine.render(request);
 	}
-	// `pele` 必须在这里分走，不能漏给 mermaid：mermaid 12 对未注册的布局名只告警然后回落 dagre，
-	// 而我们把它的日志级别压到了 fatal —— 漏过去就是「选了 Pele 却静默拿到 Dagre」。
+	// `pele` 必须在这里分走，不能漏给 mermaid：mermaid 对未注册的布局名只告警然后回落内置布局，
+	// 而我们把它的日志级别压到了 fatal —— 漏过去就是「选了 Pele 却静默拿到别的布局」。
 	if (!(await peleProbe)) {
 		throw new PeleUnavailableError();
 	}
