@@ -7,6 +7,18 @@ const FLOW = `flowchart TD
   B -->|否| D[结束流程]
   C --> D`;
 
+const STATE = `stateDiagram-v2
+  [*] --> S1
+  state "待成团：团长未付" as S1
+  S1 --> S2 : 团长本人支付成功回调
+  state "拼团中：团长已付并开始计时" as S2
+  S2 --> Success : 已付人数达标
+  S2 --> Fail : 到期且未开启模拟成团
+  state "拼团成功" as Success
+  state "拼团失败" as Fail
+  Success --> [*]
+  Fail --> [*]`;
+
 const results: unknown[] = [];
 (window as unknown as Record<string, unknown>).__cmResults = results;
 
@@ -185,6 +197,48 @@ async function main(): Promise<void> {
 		});
 	} catch (error) {
 		results.push({ check: "compact decision shape", error: error instanceof Error ? error.message : String(error) });
+	}
+
+	// 状态图的迁移标签保留圆角描边，但填充色要和状态节点明确区分，避免两者看成同一种节点。
+	try {
+		for (const theme of BUILTIN_THEMES) {
+			const state = await renderDiagram({
+				code: STATE,
+				theme,
+				layout: "elk",
+				elkMergeEdges: "default",
+				elkNodePlacement: "default",
+				decisionShape: "compact",
+				plain: false,
+			});
+			const doc = new DOMParser().parseFromString(state.svg, "image/svg+xml");
+			const root = doc.documentElement;
+			const nodeRect = root.querySelector("g.node.statediagram-state rect");
+			const edgeRect = root.querySelector("g.edgeLabel rect");
+			const style = root.getAttribute("style") ?? "";
+			const labelFill = String(theme.variables.stateEdgeLabelBackground);
+			const usesThemeFill = style.includes(`--mermaid-stateEdgeLabelBackground,${labelFill}`);
+			const row = {
+				check: "state transition labels",
+				theme: theme.id,
+				nodeStroked: !!nodeRect && nodeRect.getAttribute("stroke") !== "none",
+				labelKeepsBorder:
+					!!edgeRect && edgeRect.getAttribute("stroke") !== "none" && edgeRect.getAttribute("stroke") !== "",
+				labelFillDistinct: labelFill !== theme.variables.mainBkg && labelFill !== theme.variables.primaryColor,
+				labelUsesThemeFill: usesThemeFill,
+			};
+			results.push(row);
+			if (
+				!row.nodeStroked ||
+				!row.labelKeepsBorder ||
+				!row.labelFillDistinct ||
+				!row.labelUsesThemeFill
+			) {
+				throw new Error(`状态图迁移标签样式不符合预期（${theme.id}）`);
+			}
+		}
+	} catch (error) {
+		results.push({ check: "state transition labels", error: error instanceof Error ? error.message : String(error) });
 	}
 
 	// 不引 @mermaid-js/plugin-math 时，图中 `$$…$$` 标签按字面文本显示（MATH_NOT_RENDERED 警告不阻断）。

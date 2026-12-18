@@ -101,6 +101,14 @@ describe("built-in themes", () => {
 			expect(theme.variables.nodeBorder).not.toBe(theme.variables.mainBkg);
 		}
 	});
+
+	it("gives state transition labels a fill distinct from state nodes", () => {
+		for (const theme of BUILTIN_THEMES) {
+			expect(theme.variables.stateEdgeLabelBackground).not.toBe(theme.variables.mainBkg);
+			expect(theme.variables.stateEdgeLabelBackground).not.toBe(theme.variables.primaryColor);
+			expect(typeof theme.variables.transitionLabelColor).toBe("string");
+		}
+	});
 });
 
 describe("custom themes", () => {
