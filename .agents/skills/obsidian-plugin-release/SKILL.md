@@ -172,7 +172,9 @@ GitHub Release 说明固定以 `# <插件名> <版本>` 开头，**英文在前�
 
 共用标签（bsk 系浏览器自动化）在严格策略下每个动作都要先 `cooperate sync`，再带返回的 `--context`
 与**顶层** `observation_id`；直接 `fill` / `click` 会报 `shared page control or observation changed`。
-每次动作前重新 sync，refs 可能整体换号。
+每次动作前重新 sync，refs 可能整体换号。`navigate` 也受同一约束：要传 `--observation <顶层
+observation_id>`，动作失败时先看返回错误，别继续 `observe` 读旧快照（其余坑见 `docs/agent-lessons.md`
+「共用标签下的浏览器自动化要先 `cooperate sync`」）。
 
 打开 `https://github.com/<owner>/<repo>/actions/workflows/<workflow-file>` 后：
 

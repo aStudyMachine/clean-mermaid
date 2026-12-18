@@ -535,10 +535,14 @@ Pele 图整体静默回落、没有任何报错。同类的还有「官方用哪
 **教训**：用 bsk 在用户已登录的 Chrome 里操作社区站点时，直接 `fill` / `click` 会报
 `shared page control or observation changed`：严格策略下每个动作都要带上一次 `cooperate sync` 返回的
 `--context` 与**顶层** `observation_id`，而且每次动作前都要重新 sync；第一次 sync 时 refs 可能整体换号。
+`navigate` 同样受约束：漏传 `--observation` 会报 `this action needs an explicit current observation` 或
+`requires an unused strict observation from cooperate sync`；动作失败后继续 `observe` 只会读到旧快照
+（曾把 `Pending` 页面空转约 10 分钟）。顶层 `observation_id` 取 `cooperate sync --json` 输出的最后一个
+`observation_id`，不是嵌套 `observation.observation_id`。
 
-**对策**：先 `cooperate sync --json` 取 `context_id` + `observation_id`，再执行单个动作；连续动作之间
-重新 sync、重新 `observe` 取 refs；不要在同一份 observation 上连发多个动作。流程细节见
-`obsidian-plugin-release` 技能第 5 节。
+**对策**：先 `cooperate sync --json` 取 `context_id` + 顶层 `observation_id`，再执行单个动作（含
+`navigate`，同样带 `--observation`）；连续动作之间重新 sync、重新 `observe` 取 refs；确认动作返回成功
+再轮询页面，不要忽略错误直接 `observe`。流程细节见 `obsidian-plugin-release` 技能第 5 节。
 
 ## 既有结论索引（引用，不在这里重复维护）
 
