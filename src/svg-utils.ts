@@ -14,10 +14,8 @@ import type { RenderedDiagram } from "./render-engine";
  * 总留白，只把原点平移到图形真正居中的位置，所以连线不会被裁、自然尺寸也不变。
  */
 export function centerSvgHorizontally(svg: SVGSVGElement): void {
-	const host = document.createElement("div");
-	host.className = "cm-measure-host";
+	const host = document.body.createDiv({ cls: "cm-measure-host" });
 	host.appendChild(svg);
-	document.body.appendChild(host);
 	try {
 		const view = svg.viewBox.baseVal;
 		const box = svg.getBBox();

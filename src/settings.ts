@@ -118,7 +118,7 @@ type LegacySettings = CleanMermaidSettings & { doubleClickReset?: boolean; fixed
  * 有内容被改写时返回 true。
  */
 export function migrateSettings(settings: CleanMermaidSettings): boolean {
-	let changed = migrateThemeSettings(settings as CleanMermaidSettings & { fixedThemeId?: string });
+	let changed = migrateThemeSettings(settings);
 	const legacy = settings as LegacySettings;
 
 	// 旧的布尔开关只表达「双击要不要复位缩放」。关掉它的用户是不想让双击有任何动作，

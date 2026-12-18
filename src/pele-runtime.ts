@@ -113,9 +113,7 @@ function resolveAppearance(request: RenderRequest, overrides: Record<string, unk
 	};
 	const fontSize = Number.parseFloat(String({ ...variables, ...overrides }.fontSize ?? "14"));
 
-	const probe = document.createElement("span");
-	probe.className = "mermaid cm-measure-probe";
-	document.body.appendChild(probe);
+	const probe = document.body.createSpan({ cls: "mermaid cm-measure-probe" });
 	try {
 		const computed = getComputedStyle(probe);
 		for (const field of Object.keys(colors)) {

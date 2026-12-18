@@ -100,13 +100,15 @@ byte-for-byte 复现仍要靠 dry-run + 三方 sha256。`release.yml` 的「代�
 ### 代码侧守卫的级别要和复审对齐：只报 Warning 的规则不能写成硬失败
 
 **教训**：`release.yml` 的 `document.createElement` 守卫（对齐 `obsidianmd/prefer-create-el`）一度
-写成命中即失败，dry-run 当场红；而社区复审对该规则只判 **Warning**，且两处命中
-（`src/pele-runtime.ts`、`src/svg-utils.ts` 的测量容器）必须能在无 Obsidian 替身的纯 Chrome
-harness 里跑，用不了 `createEl`。守卫比复审更严，等于给发版窗口凭空加一道死路。
+写成命中即失败，dry-run 当场红；而社区复审对该规则只判 **Warning**。0.4.0 复审那两处命中
+（`src/pele-runtime.ts`、`src/svg-utils.ts` 的测量容器）还要在无 Obsidian 替身的纯 Chrome harness
+里跑，直接换 `createEl` 会挂验证页；若为它把守卫升成硬失败，等于给发版窗口凭空加一道死路。
 
 **对策**：守卫只把**复审判 Error 的规则**做成硬失败；Warning 级规则用 `echo "::warning::…"` 打印命中，
 不置失败标志。规则级别以最近一次预览/复审正文为准，别按规则名猜；降级处写注释说明理由，
-防止后人「顺手升回」。
+防止后人「顺手升回」。要真修这类命中时，在 `tests/browser/host-fixture.ts` 复刻宿主的
+`createEl` / `createDiv` / `createSpan` 最小垫片（0.4.0 复审后已按此修掉两处 `prefer-create-el`
+与 `src/settings.ts` 的多余类型断言三处 Warning）。
 
 ### 插件详情页的介绍区读仓库默认分支 README，但有缓存
 
