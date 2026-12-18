@@ -36,7 +36,7 @@ Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 
   自适应按钮是**两态开关**（已开启 / 已关闭）：开启时始终跟着窗口自适应，你一旦手动缩放或平移它就
   自动切到已关闭，缩放不再被覆盖；按 `0` 或再点一次按钮即可重新开启。查看器里双击任意位置直接关闭。
   支持平移、滚轮/双指缩放、导出。
-- **4 个内置主题** —— Clean Light、Clean Dark、Neutral、GitHub Light；另支持以标准 Mermaid
+- **6 个内置主题** —— Clean Light / Clean Dark、Neutral Light / Neutral Dark、GitHub Light / GitHub Dark；另支持以标准 Mermaid
   `themeVariables` JSON 编写的**自定义主题**，并带校验。
 - **明暗自适应** —— 跟随 Obsidian 外观自动切换，并在切换时即时重绘。
 - **界面语言** —— 设置、卡片工具条、菜单、展开查看器和提示支持简体中文、英语、日语和韩语。
@@ -45,7 +45,7 @@ Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 
 
 ## 安装
 
-1. 从最新 Release 下载 `main.js`、`manifest.json`、`styles.css`。
+1. 从[最新 Release](https://github.com/aStudyMachine/clean-mermaid/releases/latest)下载 `main.js`、`manifest.json`、`styles.css`。
 2. 放入 `<你的 Vault>/.obsidian/plugins/clean-mermaid/`。
 3. 在 *设置 → 第三方插件* 中启用 **Clean Mermaid**。
 
@@ -108,8 +108,8 @@ flowchart LR
 | 分组 | 选项 |
 | --- | --- |
 | 语言（置顶） | 自动（跟随 Obsidian）、English、简体中文、日本語、한국어 |
-| 外观 | 浅色/深色主题、跟随 Obsidian 明暗、固定主题 |
-| 布局 | 默认布局（ELK/Dagre/Pele）、ELK `mergeEdges`、ELK `nodePlacementStrategy`、自适应方式、最大放大倍率、最大高度 |
+| 外观 | 主题系列（Clean / Neutral / GitHub）、跟随 Obsidian 明暗（关闭后可分别选择浅色与深色模式主题） |
+| 布局 | 默认布局（ELK/Dagre/Pele）、ELK 专属子页（合并连线、节点排布策略）、自适应方式、最大放大倍率、最大高度 |
 | 交互 | Ctrl/Cmd + 滚轮缩放、拖拽平移、工具条显示方式、双击操作（展开查看 / 复位缩放 / 不响应） |
 | 渲染 | 启用 Clean Mermaid 渲染、图片化渲染、`%% cm: %%` 指令支持、判断节点形状（紧凑菱形 / mermaid 正方形） |
 | 导出 | PNG 分辨率（1×/2×/3×）、PNG 背景（主题/透明） |
@@ -123,19 +123,26 @@ flowchart LR
   饼图、甘特图等使用自有布局，不受影响。
 - **仅桌面。** Obsidian 移动端不会加载本插件；导出一律走浏览器下载。
 - **Obsidian 版本。** 需要 Obsidian 1.14.4 或更高版本。
-- **Pele 需要 Obsidian 1.15+。** Pele 是 Obsidian 从 1.15 起内置的渲染器。更低版本里 Pele 选项置灰，
-  这类图按默认布局渲染。Pele 图跟随 Obsidian 自带的那份 Pele，应用更新后画法可能随之变化；主题颜色为
-  近似对应，`$$` 公式在 Pele 下不支持（把该图切回 ELK 或 Dagre）。
-- **自带渲染引擎。** 不依赖 Obsidian 内置的 Mermaid 版本，因此 `main.js` 比一般插件大（数 MB）。
+- **Pele 需要 Obsidian 1.15+。** Pele 是 Obsidian 从 1.15 起内置的渲染器。更低版本里「布局」菜单中的
+  Pele 项置灰，设置中不列出 Pele（已保存的默认布局为 Pele 时保留显示以便修改）；仍要求 Pele 的图
+  按默认布局渲染（默认布局本身是 Pele 时按 ELK），并提示一次。Pele 图跟随 Obsidian 自带的那份 Pele，
+  应用更新后画法可能随之变化；主题颜色为近似对应。
+- **自带渲染引擎。** 插件自带 Mermaid 13 渲染引擎，不依赖 Obsidian 内置的 Mermaid 版本，因此 `main.js` 比一般插件大（数 MB）。
+- **图表标签。** 标签以 SVG 文本绘制：常见内联格式与链接可用，标签里的表格、`div` 等原始 HTML
+  会按普通文本显示；图中的 `$$…$$` 公式按源文本显示、不排版。笔记正文里的公式不受影响。
 - **禁用插件**后图表恢复为 Obsidian 自带的 Mermaid 渲染，不会留下任何改动。
 
 ## 我的其他插件
 
-我还维护了另一个插件 [**Sub Page**](https://github.com/aStudyMachine/sub-page)：Obsidian 类 Notion嵌套页面，可在侧边栏浏览，也能在笔记内以列表或卡片形式列出子页面。如果你想给笔记加上这种层级结构，可以看看它。它与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/sub-page)
+| 插件 | 说明 |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Obsidian 类 Notion 嵌套页面，可在侧边栏浏览，也能在笔记内以列表或卡片形式列出子页面。与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | 把库里的 HTML 文件嵌入为隔离卡片（iframe），在阅读视图与实时预览中渲染，高度按内容实测，支持可调整大小的展开查看器。需要桌面端 Obsidian 1.15.0 及以上。与 Clean Mermaid 相互独立。[社区插件页](https://community.obsidian.md/plugins/html-frame) |
 
 ## 参与贡献
 
 协作规范、构建与测试命令、手动验收清单见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)。
+遇到问题请在 [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues) 报告，并附上 Obsidian 与插件版本、复现步骤和最小 Mermaid 源码。
 
 ## 许可证
 

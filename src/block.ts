@@ -767,6 +767,12 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	private showError(error: unknown, code: string, pele = false): void {
 		// Pele 下没有公式渲染器：给一句能照做的提示，而不是把引擎的报错原样贴出来。
 		const mathUnsupported = error instanceof PeleMathUnsupportedError;
+		// mermaid 13 的 MermaidError.message 是多行 code frame；错误卡片只用单行 shortMessage
+		// （诊断细节仍可展开源码定位），避免把卡片撑高。
+		const shortMessage =
+			error instanceof Error
+				? (error as unknown as { shortMessage?: unknown }).shortMessage
+				: undefined;
 		const message = mathUnsupported
 			? this.plugin.t(
 					"Pele cannot render math formulas. Switch this diagram to ELK or Dagre.",
@@ -774,9 +780,11 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 					"Pele は数式を描画できません。この図を ELK または Dagre に切り替えてください。",
 					"Pele는 수식을 렌더링할 수 없습니다. 이 다이어그램을 ELK 또는 Dagre로 전환하세요.",
 				)
-			: error instanceof Error
-				? error.message
-				: String(error);
+			: typeof shortMessage === "string" && shortMessage !== ""
+				? shortMessage
+				: error instanceof Error
+					? error.message
+					: String(error);
 		this.containerEl.empty();
 		this.plugin.releaseMenu(this.closeMenu);
 		this.resizeObserver?.disconnect();

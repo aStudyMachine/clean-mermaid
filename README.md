@@ -42,7 +42,7 @@ settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](ht
   keeps fitting the window, and any manual zoom or pan flips it off so your zoom is never overwritten;
   press `0` or click the button again to turn it back on, and double-click anywhere inside the viewer
   to close it. Pan, wheel/pinch zoom, export.
-- **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
+- **6 built-in themes** — Clean Light / Clean Dark, Neutral Light / Neutral Dark, GitHub Light / GitHub Dark — plus **custom themes**
   as plain Mermaid `themeVariables` JSON, with validation.
 - **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
 - **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
@@ -51,7 +51,8 @@ settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](ht
 
 ## Installation
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the latest release.
+1. Download `main.js`, `manifest.json` and `styles.css` from the
+   [latest release](https://github.com/aStudyMachine/clean-mermaid/releases/latest).
 2. Put them into `<your-vault>/.obsidian/plugins/clean-mermaid/`.
 3. Enable **Clean Mermaid** in *Settings → Community plugins*.
 
@@ -117,8 +118,8 @@ own diamond.
 | Group | Options |
 | --- | --- |
 | Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
-| Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
-| Layout | Default layout (ELK/Dagre/Pele), ELK `mergeEdges`, ELK `nodePlacementStrategy`, auto-fit mode, max upscale, max height |
+| Appearance | Theme family (Clean / Neutral / GitHub), follow Obsidian appearance (turn off to set light and dark themes separately) |
+| Layout | Default layout (ELK/Dagre/Pele), ELK options (sub-page: merge edges, node placement strategy), auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |
 | Rendering | Enable Clean Mermaid rendering, render as image, `%% cm: %%` directives, decision node shape (compact diamond / mermaid square) |
 | Export | PNG resolution (1×/2×/3×), PNG background (theme/transparent) |
@@ -134,22 +135,32 @@ own diamond.
   download.
 - **Obsidian version.** Requires Obsidian 1.14.4 or newer.
 - **Pele needs Obsidian 1.15+.** Pele is the renderer Obsidian started bundling in 1.15. On older
-  versions the Pele option is greyed out and those diagrams use the default layout. Pele diagrams
-  follow the Pele that ships with your Obsidian, so an app update can change how they look. Theme
-  colours are an approximate match, and `$$` math formulas are not supported under Pele (switch
-  that diagram to ELK or Dagre).
-- **Bundled renderer.** The plugin ships its own renderer, so it does not depend on the Mermaid
-  version bundled with Obsidian; that makes `main.js` larger than a typical plugin (a few MB).
+  versions the Pele item is disabled in the layout menu and Pele is not listed in settings (a
+  saved Pele default stays visible so you can change it); diagrams that still ask for Pele fall
+  back to the default layout (or ELK when the default itself is Pele) with a one-time notice.
+  Pele diagrams follow the Pele that ships with your Obsidian, so an app update can change how
+  they look. Theme colours are an approximate match.
+- **Bundled renderer.** The plugin ships its own renderer (Mermaid 13), so it does not depend on
+  the Mermaid version bundled with Obsidian; that makes `main.js` larger than a typical plugin
+  (a few MB).
+- **Diagram labels.** Labels are drawn as SVG text: common inline formatting and links work, while
+  raw HTML blocks such as tables or divs inside labels show as plain text, and `$$...$$` math
+  inside diagram labels is shown as source text instead of being typeset. Math in note Markdown is
+  unaffected.
 - **Disabling** the plugin restores Obsidian's own Mermaid rendering and leaves nothing behind.
 
 ## My other plugins
 
-I also maintain another plugin, [**Sub Page**](https://github.com/aStudyMachine/sub-page): Notion-like nested pages for Obsidian — browse them in the sidebar, and list a note's sub-pages as a list or card grid inside the note. If you want to add that kind of hierarchy to your notes, take a look. It is independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/sub-page)
+| Plugin | Description |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Notion-like nested pages for Obsidian — browse them in the sidebar, and list a note's sub-pages as a list or card grid inside the note. Independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | Embed HTML files from your vault as isolated cards in Reading view and Live Preview — content-measured height and a resizable viewer. Requires Obsidian 1.15.0 or later on desktop. Independent of Clean Mermaid. [Community plugin page](https://community.obsidian.md/plugins/html-frame) |
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions, build and test commands, and the manual
-acceptance checklist.
+acceptance checklist. Report bugs in [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)
+with your Obsidian and plugin versions, steps to reproduce, and a minimal Mermaid source.
 
 ## License
 

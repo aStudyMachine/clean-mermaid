@@ -17,7 +17,7 @@ Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모
 
 ## 주요 기능
 
-- **카드 표시**: 읽기 보기와 라이브 미리보기에서 다이어그램을 테두리가 있는 카드에 담아 가운데에 배치합니다.
+- **모든 ` ```mermaid ` 코드 블록을 이 플러그인이 렌더링**(읽기 보기와 라이브 미리보기): 다이어그램을 가운데에 배치하고 편집기 너비에 맞춰 자동 조정하는 테두리 카드에 담아 도구 모음을 표시합니다.
 - **기본 레이아웃은 ELK**: 복잡한 순서도를 계층적으로 배치합니다. 전체 또는 개별 다이어그램의 레이아웃을 Dagre 또는 Pele로 바꿀 수 있습니다.
 - **Pele(Obsidian 1.15 이상 내장 렌더러)**: 개별 다이어그램 또는 전체 다이어그램에서 선택하면 Obsidian이 직접 그릴 때와 같은 배치가 됩니다. 카드 기능은 그대로이며 테마 색상은 근사하게 대응됩니다.
 - **자동 맞춤**: 다이어그램을 창 너비에 맞추고, 세로로 긴 다이어그램이 표시 영역을 지나치게 많이 차지하지 않도록 높이를 제한합니다.
@@ -25,7 +25,7 @@ Clean Mermaid는 Obsidian의 ` ```mermaid` 코드 블록을 여백과 도구 모
 - **이미지로 표시**: Obsidian 테마나 CSS 스니펫의 영향을 받지 않으며, 화면에 보이는 모양으로 내보낼 수 있습니다.
 - **내보내기**: `⋯` 메뉴에서 2× PNG, SVG를 다운로드하거나 이미지와 Mermaid 소스 코드를 복사할 수 있습니다.
 - **확대 보기**: 다이어그램을 두 번 클릭하거나 `⤢`를 클릭하면 표시 영역의 너비 92%, 높이 88%인 창이 열립니다. 다이어그램은 창에 맞춰 최대 800%까지 확대됩니다. 창의 가장자리나 모서리를 끌어 크기를 바꿀 수 있습니다. 자동 맞춤을 켜면 창 크기에 맞춰 조정되며, 수동으로 확대·축소하거나 이동하면 자동 맞춤이 꺼집니다. `0` 키나 도구 모음의 버튼으로 다시 켤 수 있고, 창 안을 두 번 클릭하면 닫힙니다. 스크롤과 핀치 확대·축소, 내보내기도 지원합니다.
-- **기본 제공 테마 4종**: Clean Light, Clean Dark, Neutral, GitHub Light. Mermaid의 `themeVariables`를 JSON으로 지정해 사용자 지정 테마를 만들 수 있으며 입력값을 검증합니다.
+- **기본 제공 테마 6종**: Clean Light / Clean Dark, Neutral Light / Neutral Dark, GitHub Light / GitHub Dark. Mermaid의 `themeVariables`를 JSON으로 지정해 사용자 지정 테마를 만들 수 있으며 입력값을 검증합니다.
 - **라이트·다크 모드 지원**: Obsidian 모양에 맞춰 테마를 바꾸고 다이어그램을 다시 그립니다.
 - **표시 언어**: 한국어, 영어, 중국어 간체, 일본어를 지원합니다. ‘자동’을 선택하면 Obsidian의 표시 언어를 따릅니다.
 - **다이어그램별 지시문**: `%% cm:theme=... %%`, `%% cm:layout=dagre %%`, `%% cm:plain %%`를 지원합니다.
@@ -94,8 +94,8 @@ flowchart LR
 | 그룹 | 설정 항목 |
 | --- | --- |
 | 언어(설정 화면 상단) | 자동(Obsidian 설정 따르기), English, 简体中文, 日本語, 한국어 |
-| 모양 | 라이트·다크 모드 테마, Obsidian 모양 따르기, 고정 테마 |
-| 레이아웃 | 기본 레이아웃(ELK·Dagre·Pele), ELK 연결선 합치기와 노드 배치, 자동 맞춤, 최대 확대 배율, 최대 높이 |
+| 모양 | 테마 계열(Clean / Neutral / GitHub), Obsidian 모양 따르기(끄면 라이트·다크용 테마를 각각 선택) |
+| 레이아웃 | 기본 레이아웃(ELK·Dagre·Pele), ELK 전용 하위 페이지(연결선 합치기·노드 배치), 자동 맞춤, 최대 확대 배율, 최대 높이 |
 | 조작 | Ctrl/Cmd + 스크롤로 확대·축소, 끌어서 이동, 도구 모음 표시, 두 번 클릭 동작 |
 | 렌더링 | Clean Mermaid 렌더링, 이미지로 표시, `%% cm: %%` 지시문, 판단 노드 모양 |
 | 내보내기 | PNG 해상도(1×·2×·3×), PNG 배경(테마 배경색·투명) |
@@ -105,21 +105,29 @@ flowchart LR
 
 - Mermaid 블록을 렌더링하는 플러그인은 하나만 켜세요. 다른 렌더러가 감지되면 Clean Mermaid가 한 번 알립니다.
 - ELK는 순서도, 상태 다이어그램, 클래스 다이어그램, ER 다이어그램 등 레이아웃을 바꿀 수 있는 유형에 적용됩니다. 시퀀스 다이어그램, 원형 차트, 간트 차트 등은 고유 레이아웃을 사용합니다.
-- Pele는 Obsidian 1.15 이상에서 사용할 수 있습니다. 이전 버전에서는 Pele 항목이 비활성화되고 해당 다이어그램은 기본 레이아웃으로 표시됩니다. Pele 다이어그램은 Obsidian에 포함된 Pele을 따르므로 앱 업데이트로 모양이 바뀔 수 있습니다. 테마 색상은 근사하게 대응되며, `$$` 수식은 지원하지 않습니다(해당 다이어그램을 ELK 또는 Dagre로 전환하세요).
+- **Pele는 Obsidian 1.15 이상이 필요합니다.** Pele는 Obsidian 1.15부터 함께 제공되는 렌더러입니다. 이전 버전에서는 레이아웃 메뉴의 Pele 항목이 비활성화되고 설정에 Pele가 표시되지 않습니다(저장된 기본 레이아웃이 Pele이면 변경할 수 있도록 유지됩니다). Pele을 요청하는 다이어그램은 기본 레이아웃으로 대체되며(기본 레이아웃 자체가 Pele이면 ELK), 안내가 한 번 표시됩니다. Pele 다이어그램은 Obsidian에 포함된 Pele을 따르므로 앱 업데이트로 모양이 바뀔 수 있습니다. 테마 색상은 근사하게 대응됩니다.
 - 데스크톱 Obsidian 1.14.4 이상을 지원합니다. 내보내기에는 브라우저 다운로드 기능을 사용합니다.
-- 렌더러가 포함되어 있어 Obsidian에 내장된 Mermaid 버전에 의존하지 않습니다. `main.js` 크기는 수 MB입니다.
+- 렌더러(Mermaid 13)가 포함되어 있어 Obsidian에 내장된 Mermaid 버전에 의존하지 않습니다. `main.js` 크기는 수 MB입니다.
+- **다이어그램 레이블.** 레이블은 SVG 텍스트로 그려집니다. 일반적인 인라인 서식과 링크는 사용할 수 있지만, 레이블 안의 표나 `div` 같은 원시 HTML은 일반 텍스트로 표시됩니다. 다이어그램 안의 `$$…$$` 수식은 조판되지 않고 원문 텍스트로 표시됩니다. 노트 본문의 수식에는 영향을 주지 않습니다.
 - 플러그인을 끄면 Obsidian의 기본 Mermaid 표시로 돌아갑니다.
 
 ## 관련 플러그인
 
-[**Sub Page**](https://github.com/aStudyMachine/sub-page)는 Obsidian 노트에 계층 구조를 추가하는 별도 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page)
+| 플러그인 | 설명 |
+| --- | --- |
+| [**Sub Page**](https://github.com/aStudyMachine/sub-page) | Obsidian 노트에 계층 구조를 추가하는 플러그인입니다. 사이드바에서 하위 페이지를 탐색하거나 노트 안에 목록 또는 카드로 표시할 수 있습니다. Clean Mermaid와 독립적입니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/sub-page) |
+| [**HTML Frame**](https://github.com/aStudyMachine/obsidian-html-frame) | 보관함의 HTML 파일을 독립된 카드(iframe)로 삽입해 읽기 보기와 라이브 미리보기에서 렌더링합니다. 콘텐츠에 맞춰 높이를 측정하고 크기를 조절할 수 있는 뷰어로 엽니다. 데스크톱 Obsidian 1.15.0 이상이 필요합니다. Clean Mermaid와 독립적입니다. [커뮤니티 플러그인 페이지](https://community.obsidian.md/plugins/html-frame) |
 
-## 문제 제보 및 기여
+## 기여
 
-[GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)에 Obsidian과 플러그인 버전, 재현 절차, 공유할 수 있는 최소한의 Mermaid 코드를 첨부해 주세요. 개발 및 검증 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+개발 및 검증 절차는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요. 문제는 [GitHub Issues](https://github.com/aStudyMachine/clean-mermaid/issues)에 Obsidian과 플러그인 버전, 재현 절차, 공유할 수 있는 최소한의 Mermaid 코드와 함께 보고해 주세요.
 
 ## 라이선스
 
 [MIT](LICENSE) © Clean Mermaid contributors
 
 포함된 Mermaid와 종속 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)에서 확인할 수 있습니다.
+
+---
+
+English docs: [README.md](README.md) · [CONTRIBUTING.md](CONTRIBUTING.md)

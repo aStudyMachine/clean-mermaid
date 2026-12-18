@@ -113,8 +113,8 @@ jobs:
         env:
           REF: ${{ github.ref_name }}
         run: |
-          if [ "$REF" != "main" ]; then
-            echo "只能从 main 发布，当前是 ${REF} —— 社区目录读的是默认分支 HEAD。" >&2
+          if [ "$REF" != "dev" ] && [ "$REF" != "main" ]; then
+            echo "只能从 dev 或 main 发布，当前是 ${REF}。" >&2
             exit 1
           fi
 
@@ -126,6 +126,7 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           gh release create "$VERSION" main.js manifest.json styles.css \
+            --target "$GITHUB_SHA" \
             --title "Clean Mermaid $VERSION" \
             --notes "${NOTES:-See CHANGELOG.md}"
 

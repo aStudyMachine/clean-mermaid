@@ -140,78 +140,82 @@
   `tex2svg`）。所以 Pele 图含 `$$` 时插件显示错误卡片并提示切回 ELK / Dagre，不去借宿主的钩子
   （[adr/0006](adr/0006-pele-as-optional-layout.md)）。
 
-## mermaid 12 的配置语义
+## mermaid 13 的配置语义
 
 - **版本差是理解渲染差异的前提**：Obsidian 1.14.4 自带 mermaid **11.13.0**（asar 里
-  `/lib/mermaid.min.js` 的头一行就写着它的来源 URL），插件自带的是 12.1.0。mermaid 12 起 flowchart
-  的默认布局已是 ELK（实测：不写 `layout` 键的产出与显式 `layout:"elk"` 完全一致，显式 `dagre` 不同），
-  11 仍是 dagre —— 官方 `mermaid.initialize` 不写 `layout` 键，所以 Obsidian 里的图走 dagre。
-  `npm run shots` 的「原生」一侧因此必须用从 asar 取出的那份 11.13.0
-  （`scripts/extract-obsidian-mermaid.mjs`），拿插件自带的 12.1.0 复现会得到两张一模一样的布局。
-- ELK 已内置且是本插件的默认布局；`@mermaid-js/layout-elk` 只服务于 tiny 构建 —— 正常依赖 `mermaid`
-  即可（重复注册该包反而会多载一份布局代码）。
-- `%%{init: …}%%` 指令仍有效（自 10.5 起文档标为 deprecated，推荐 frontmatter `config:`，但功能保留）。
-- 指令内容按 **JSON** 解析（解析前会把单引号统一替换成双引号），所以注入的必须是合法 JSON。
-- 多条 init 指令会**深合并，后出现者覆盖先出现者**；指令配置整体覆盖 frontmatter 的 `config:`。
-  → 插件把配置注在源码最前（源码自带 frontmatter 时插在其后），用户自己写的指令因此天然拥有更高优先级。
-- 指令会被白名单清洗：不在默认配置键集合里的键会被丢弃；`theme`、`themeVariables`、`layout`、
-  `elk.*` 都在集合内。
-- `elk.mergeEdges` 官方默认 `false`，`elk.nodePlacementStrategy` 官方未设默认值 —— 设置面板因此用
-  「Mermaid 默认 / 开 / 关」这类三态，避免在用户没要求时覆盖官方默认。
-- 流程图节点填充色取的是 `themeVariables.mainBkg`（**不是** `primaryColor`）；调主题色时不能只改
-  `primaryColor`，否则节点不会变色。
-- **`look` 属于「外观三键」，而它的默认值藏在图种段里**：顶层 `look` 默认 `"classic"`，但 `defaultConfig`
-  的每个图种段（`flowchart` / `state` / `class` …）各自带 `look: "neo"`。`resolveAppearance` 按
-  「指令 → `initialize` 增量 → defaultConfig」的层序取值，同一层内**段级优先于顶层**，命中后再回写进段里
-  （`chunk-VPRB5NB3.mjs:5112-5160`）。neo 与非 neo 的实际差别是节点投影（`[data-look="neo"].node rect
-  { filter: … }`，同文件 5641-5681）和被硬编码抬高的内边距（`chunk-XC4XBNZT.mjs:676,1370,1452`），
-  以及箭头 marker（`barbNeo` / `barb`）。→ 注入**顶层** `look` 一条就能统一全部图种，只写 `state.look`
-  则只有状态图变。
-- **节点等宽与长标签折行是两条互不相干的默认值**：`state.minNodeWidth` / `flowchart.minNodeWidth`（均 120）
-  经 `labelHelper` 的 `withMinWidth` 把所有节点夹成等宽；`*.wrappingWidth`（均 120）决定折行点。
-  `wrappingWidth` 落到 DOM 上是 `max-width` 而非固定宽（`chunk-E2ZNV5FY.mjs:679-682`），所以调大它只会让
-  长标签晚一点折、不会把短节点撑宽 —— 想「贴着文字量尺寸」两个键都得动。
-- `themeVariables.fontSize` 对状态图标签确实生效（实测 computed 为 14px），于是节点宽度是
-  `字数 × 字号 + 2 × padding` 的线性函数。改字号会连带改布局密度，不只是改外观。
-- **核对 `look` 别数 SVG 字符串**：`[data-look="neo"]` 作为 CSS 选择器**永远**出现在内嵌 `<style>` 里，
-  数它等于零信息量。要看元素的 `data-look` 属性值，或节点 `rect` 的 computed `filter` 是不是 `none`。
-- **「自定义键能透传」是错觉，实测只到已知键为止**：往注入指令的 `themeVariables` 或 `flowchart` 段里
-  塞一个插件自己的键（`cmDecisionShape`），形状处理器里 `getConfig()` 读回来是 `undefined` ——
-  `themeVariables` 一共 270 个键，全是主题类键表里的；同一条指令里的 `primaryColor` 却活得好好的
-  （插件主题的 `#f1effc` 读得到）。各主题类的 `calculate` 确实按 `Object.keys(overrides)` 全量拷贝
-  （`chunk-VPRB5NB3.mjs:551-558` 等 11 处），但那之后 `getConfig()` 返回的是
-  `assignWithDepth({}, currentConfig)`（同文件 5217-5219），自定义键在这条链上被重新生成掉了。
-  → 想在渲染期把插件的意图递给 mermaid 内部，**只能用已知配置键当载体**；我们用的是 `theme`
-  （非 plain 恒为 `"base"`，plain 为 `"default"` / `"dark"`）。
-- **判断节点恒为正方形，且几何不在配置里**：`question` 形状（`chunk-XC4XBNZT.mjs:3980-3993`）算的是
-  `w = 文字宽 + padding`、`h = 文字高 + padding`、`s = w + h`，四顶点围成 `s × s` —— 边长是「宽 + 高」，
-  所以一行短标签必然被裹进一大片空白，而 `FlowchartDiagramConfig` 全部字段里没有任何形状或宽高比开关。
-  `node.padding` 又由 `config.flowchart?.padding || 8` 全局统一赋值（`diagram-2UJZ2QOL.mjs:1559`），
-  classDef 覆盖不了。→ 改节点几何的唯一着力点只有形状表 `shapes`。
-- **`{}` 走的键名是 `diamond`，不是 `question`**：flowchart 解析器产出 `addVertex(..., "diamond")`
-  （`diagram-2UJZ2QOL.mjs:2512`），block 图才用 `"question"`（`blockDiagram-*.mjs:1869`）。
-  `diam / diamond / decision / question` 在 `generateShapeMap()` 里是同一个函数引用的四个别名键
-  （`chunk-XC4XBNZT.mjs:6371-6375, 6727-6734`）→ 只包 `shapes.question` 对流程图**完全无效**，
-  必须按「与原函数是同一引用」把所有别名键一起换掉。
-- **`getBBox()` 不含元素自身的 transform**：所以 mermaid 的多边形节点用「局部坐标 `0..宽 × −高..0` +
-  `translate(−宽/2, 高/2)`」这套写法，`insertMeasuredNode`（`chunk-FVRAUYC3.mjs:62-67`）随后
-  `getBBox()` 量到的正好是画的形状，dagre 与 ELK 都靠这一步定节点尺寸。改几何时要沿用同一约定，
-  并同步 `node.calcIntersect`（原闭包把 `bounds.width` 同时当宽高用），否则连边会停在旧边界上。
+  `/lib/mermaid.min.js` 的头一行就写着它的来源 URL），插件自带的是 **13.0.0**。v13 是全量重写：
+  DOM-free core + 各 `@mermaid-js/diagram-*` 包，标准 `mermaid` 包按需懒加载 34 个图种，ESM only、
+  Node >= 20、ES2022 浏览器。11 的默认布局是 dagre —— 官方 `mermaid.initialize` 不写 `layout`，
+  所以 Obsidian 1.14.4 原生图走 dagre；`npm run shots` 的「原生」一侧必须用从 asar 取出的那份 11.13.0
+  （`scripts/extract-obsidian-mermaid.mjs`），拿插件自带的 13.0.0 复现会得到两张不一样布局的图。
+- **布局**：v13 内置布局是新的 `layered` 引擎（不是 v12 的 dagre 实现），`dagre` 作为它的别名被静默接受；
+  插件默认布局 `elk` 必须靠 `@mermaid-js/layout-elk`：它在 v13 是独立依赖，需在首次渲染前
+  `await mermaid.registerPlugins([elkLayouts])`，否则 `layout: "elk"` 会静默回落 `layered`，只在
+  `result.warnings` 里留 `ELK_NOT_INSTALLED`。插件的 `mermaid-runtime.ts` 在请求 ELK 时检查该警告并抛错，
+  防止错误被 `logLevel: "fatal"` 吞掉。`elk.mergeEdges` / `elk.nodePlacementStrategy` 仍是 `elk` 段
+  合法键（默认值 `mergeEdges: false`、`nodePlacementStrategy` 未设），设置面板照旧不覆盖官方默认。
+- **`%%{init: …}%%` 指令**仍有效，按 JSON 解析，多条深合并、后出现者覆盖先出现者，整体覆盖 frontmatter
+  `config:`；插件仍注入在源码最前（frontmatter 之后），用户自己的指令优先级更高。
+- **指令键受 schema 过滤**：未知键 `CONFIG_UNKNOWN_KEY`、已移除键 `CONFIG_REMOVED_KEY`、
+  只允许 integrator 在 `initialize()` 设的键（`securityLevel`、`suppressErrorRendering`、`limits` 等）
+  `CONFIG_SECURE_KEY`；图源码里的指令绕不开过滤。v13 起**移除了 `look`**（报 `LOOK_REMOVED`）和
+  **`flowchart.htmlLabels`**（报 `CONFIG_REMOVED_KEY`，标签默认画成 SVG `<text>`）。
+- **`themeVariables` 指令值有字符白名单**：只允许 `^[\d "#%(),.;A-Za-z]+$`，不匹配的值会被静默清空
+  （带连字符的 `-apple-system, …` 字体栈就在此列，且清空后的空串会覆盖顶层 `fontFamily`）。所以插件
+  注入 `themeVariables` 前剥掉 `fontFamily`，字体统一由 `initialize({ fontFamily: SYSTEM_FONT_STACK })`
+  提供（v13 会写进 SVG 根节点的 CSS 变量，实测生效）。颜色变量（`primaryColor`、`mainBkg` 等）仍按
+  `theme: "base"` 的 v12 兼容派生生效，节点填充取 `mainBkg`。
+- **状态图迁移标签与状态节点同形**：v13 的 state 渲染器把连线标签画成 `stateEdgeLabelBackground`
+  填充、`transitionColor`（与连线同色）描边的圆角矩形，和状态节点的 `stateBkg` + `nodeBorder` 几乎
+  没有区别，在 Clean Light / Neutral Light 这类低对比主题里容易把两者看成同一种节点。主题变量里没有单独
+  控制标签边框的键（`transitionColor` 同时决定连线颜色），所以所有内置主题补了
+  `stateEdgeLabelBackground`（取与状态节点明显不同的底色，如 Neutral Light 用 `#e4e4e7`）与
+  `transitionLabelColor`（弱化文字）；标签保留圆角描边，不做 SVG 后处理，plain 保持原生外观。
+- **主题改名**：v13 的 `default` / `dark` 是全新配色；v12 的默认观感改叫 `classic` / `classic-dark`。
+  插件 plain 模式因此注入 `classic` / `classic-dark` 才等于「旧版 Obsidian 原生外观」；
+  自定义主题继续走 `theme: "base"` + `themeVariables`。
+- **节点尺寸配置**：`state` / `flowchart` 的 `minNodeWidth: 0` 与 `wrappingWidth: 400` 仍在 schema 中
+  且继续生效（`wrappingWidth` 是 `max-width`，调大只让长标签晚折行、不撑宽短节点）。
+- **ELK 走线的 `flowchart.curve`**：v12 的 ELK 渲染器无视 curve，路由点直接画成正交折线 + 半径约
+  7px 的 `Q` 圆角；v13 会把同一批路由点再经 `flowchart.curve` 插值器画出来，所以全局 `basis` 会把
+  直角拐点抹成大半径 `C` 圆弧。ELK 下插件在注入的 `%%{init}%%` 里单独写 `curve: "rounded"`（v13
+  默认值）：正交折线 + 半径 5 的 `A` 圆角，与 v12 ELK 观感一致，且边标签正好落在连线上。别用
+  `stepAfter`/`linear`/`step`：它们会重排拐点位置（拐点贴到目标节点上方 12px 处），但 ELK 的标签
+  坐标不变，D→E、E→G 等分支的「是/成功/申请售后…」标签会悬空离连线约 48px；`rounded` 保留
+  ELK 原始路由点，实测 10 个标签中心到连线最大距离 0.2px（`basis` 约 7.7px）。用户自己的指令排在
+  后面仍可覆盖。Dagre 等其它布局继续用 `initialize` 里的全局 `basis`。
+- **标签与公式**：v13 默认用 SVG `<text>` / `<tspan>` 画标签（`<br>` 拆成多个 tspan，`<b>`/`<i>` 等
+  常见内联标签直接画成 SVG；链接输出 `<a href>` 并过滤自定义协议）。富 HTML 标签要另装
+  `@mermaid-js/plugin-html-labels`，而且它只在把 SVG 挂进真实 DOM 后才显示（原始字符串里是占位符，
+  卡片与导出走 `<img src="data:image/svg+xml">` 无法使用）。`$$…$$` 公式同样拆到
+  `@mermaid-js/plugin-math`（用 MathJax 画 SVG path；全内联约 +1.87 MB），插件**不引这两个插件**：
+  含 `$$` 的标签按字面文本显示（`MATH_NOT_RENDERED` 警告不阻断渲染），富 HTML 标签降级为字面文本
+  （`HTML_NOT_RENDERED`）。
+- **判断节点几何**：v13 的形状是 `@mermaid-js/shared/shapes/basic` 的纯几何对象（`diamond` 等），
+  `size(tw, th, pads)` 返回 `{w, h, dy}`；flowchart 的 `{}` 走 `diamond`，默认仍是
+  `w = h = tw + th + 2 × pads.pad` 的正方形菱形；`points`/`inset`/连线收尾按最终 W×H 现算，不再有
+  D3 处理器与 `getBBox()` 约定。插件覆写 `diamond.size` 返回 `decisionBox(tw, th, pads.pad)` 的宽高，
+  连线与内缩自动跟随（实测 128×128 正方形变 177×57 扁菱形）。v13 里 state / block 的图形已不再走
+  `diamond`（实测其 SVG 中没有 polygon），补丁只影响 flowchart 等使用 `diamond` 的图种。
+- **净化与错误**：v13 默认 `securityLevel: "strict"`，标签文本直接生成 SVG，危险标签按字面文本转义输出；
+  `render()` 不再往页面画错误图，失败抛 `MermaidError { code, message, shortMessage, line, column,
+  diagnostics }`，`message` 是多行 code frame、`shortMessage` 是单行摘要。`result.warnings` 返回数组
+  （结构化 warning 对象）。插件错误卡片用 `shortMessage`，并只把 `ELK_NOT_INSTALLED` 当致命错误。
 
 ## 我们的运行时决策（原因，不写在代码里）
 
-- 自带 mermaid 实例（而非沿用 Obsidian 的 `window.mermaid`）：ELK 100% 可用、版本自控，代价是
-  `main.js` 数 MB。
-- `securityLevel: "strict"`：插件内置的 Mermaid 对标签和最终 SVG 做净化，阅读视图和实时预览共用。
-  Mermaid 将 `securityLevel` 列为安全配置，块内指令无法覆盖。净化会按 HTML 序列化输出，遇到
-  `<br>` 等 XML 解析不了的标签时，`normalizeSvg()` 改用 HTML 解析，再序列化为可导出的 SVG。
-- `suppressErrorRendering: true`：渲染失败时由我们自己的错误卡片接管，避免官方把错误图塞进 DOM。
-- **判断节点换几何走「包装 `shapes` 里的菱形处理器」，不换源码也不重写处理器**：
-  `installCompactDecisionShape()` 先 `await` 原实现（标签测量、`classDef` 着色、主题变量全部照旧），
-  再重写 polygon 的 `points` / `transform` 并同步 `updateNodeBounds` 与 `calcIntersect`。
-  代价是这条 import 带 mermaid 构建产物的哈希文件名（`mermaid-shapes.d.ts` 里写了为什么不能改成动态
-  require 兜底）：升级 mermaid 时它会**在构建期解析失败**，逼着重新核对几何契约。
-  改写只发生在插件自己打包的那份副本上，Obsidian 官方 mermaid 不受影响。
+- 自带 mermaid 13 实例（而非沿用 Obsidian 的 `window.mermaid`）：ELK 100% 可用、版本自控，代价是
+  `main.js` 数 MB（升级后约 4.4 MB，见 TODO）。
+- `securityLevel: "strict"`：v13 渲染路径默认即 strict，危险 HTML 不会被当标签生成；插件仍显式保留口径。
+  `normalizeSvg()` 仍负责从 viewBox 写像素尺寸、剥 `max-width`、补 xmlns 以便进 `<img>`。
+- `suppressErrorRendering: true` 保留为 `initialize` 配置（v13 的 `render()` 本身已不插入错误图）；
+  渲染失败由插件错误卡片接管，展示 `shortMessage`。
+- **判断节点换几何走「覆写 `diamond.size`」**：只改插件自己打包进 `main.js` 的 mermaid 13 副本
+  （`@mermaid-js/layout-elk` 与 `@mermaid-js/shared` 都钉 13.0.0），Obsidian 官方 mermaid 不受影响。
+  门控用模块开关 + `renderWithDecisionShape` 串行队列，只在插件主题（非 plain）且
+  `decisionShape === "compact"` 时开启；不需要改 polygon 或连线逻辑。
+- **ELK 注册是初始化的一部分**：首次渲染前 `await registerPlugins([elkLayouts])`；若以后换/加布局包，
+  同样要检查 `result.warnings`，否则会静默回落 `layered`。
 
 ## vault 注册表（`scripts/deploy.mjs` 依赖）
 

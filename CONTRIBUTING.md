@@ -6,7 +6,7 @@ Thanks for helping! Please keep the plugin's scope small and predictable.
 
 ## Requirements
 
-- Node.js 18 or newer (developed with Node 24 / npm 11) and npm
+- Node.js 22 or newer (CI runs Node 22; developed with Node 24 / npm 11) and npm
 - Obsidian desktop for manual testing — the plugin declares `isDesktopOnly: true`, so mobile is
   neither supported nor tested
 
@@ -90,45 +90,38 @@ into a committed file.
 | `scripts/resolve-vault.mjs` | Vault name ↔ path resolution via Obsidian's registry (pure matching kept separate from file reads, so it is unit-testable) |
 | `scripts/scan-asar.mjs` | Re-checks the Obsidian internals behind `docs/obsidian-internals.md` after an upgrade |
 | `scripts/verify-takeover.mjs` | Asserts, item by item, the Obsidian-side facts the takeover and the Pele layout depend on; run it after an Obsidian upgrade |
+| `scripts/import-meta-shim.js` | esbuild `inject` shim that supplies `import.meta.url` when bundling ESM dependencies into the CommonJS `main.js` |
 | `env.example` | Template for `.local/.env` — where each machine records its own paths as key–value pairs (never committed) |
+
+## Documentation
+
+- [GLOSSARY.md](GLOSSARY.md) — the shared terms for this project (card, canvas, layout, expanded view, plain block).
+- [docs/adr/](docs/adr/) — decisions that are hard to reverse and the reasoning behind them.
+- [docs/obsidian-internals.md](docs/obsidian-internals.md) — Obsidian and mermaid internals the takeover, themes and Pele layout rely on; re-check them after an Obsidian upgrade.
+- [docs/agent-lessons.md](docs/agent-lessons.md) — pitfalls and checks learned across development sessions.
+- [docs/pele-migration.md](docs/pele-migration.md) — measurements behind the shelved full renderer replacement and the optional Pele layout.
+- [AGENTS.md](AGENTS.md) — the same map plus guardrails for coding agents.
 
 ## Guidelines
 
-- Keep the plugin namespace on every CSS class (`cm-`) and on every directive (`%% cm:... %%`).
-- Use `plugin.t(english, chinese, japanese, korean)` for user-facing strings and `pick(language, …)`
-  in modules without the plugin instance (`src/i18n.ts`).
-- Pure logic belongs in `fit.ts` / `themes.ts` style modules so it stays testable.
-- A module that unit tests import must not import the `obsidian` package at runtime: that package
-  ships typings only (`"main": ""`), so the import cannot resolve outside Obsidian. Keep pure
-  helpers (directive parsing, fit math, theme resolution, i18n) in modules free of it — `block.ts`,
-  `main.ts` and `settings.ts` are the ones bound to Obsidian.
+Coding guardrails (the `cm-` namespace, user-facing strings via `src/i18n.ts`, modules that stay free
+of Obsidian, no global writes, Pele routing, and no local paths in committed files) are maintained in
+[AGENTS.md](AGENTS.md); change them there rather than duplicating them here.
+
 - The render cache key and the card signature must cover **every** input that changes the SVG —
   theme *content* (`themeIdentity`, not the theme id), layout, ELK options, the diagram source, and
   the appearance in plain mode. A narrower key silently replays a stale diagram. The Pele engine
   keys on the theme identity (the appearance in plain mode), the source and a revision counter that
   `invalidatePele()` bumps whenever the appearance or the fonts change.
-- Do not patch globals (no `window.mermaid` swapping, no global `mermaid.initialize` side effects);
-  per-diagram configuration is injected as a directive instead. Pele is only ever read: the plugin
-  calls `window.pele.render()` per render and never touches the host's shared config or registries.
-- `pele` is a layout value like `elk` and `dagre`, but it must be routed to the Pele engine before it
-  can reach mermaid (see `src/renderer.ts`): mermaid warns about an unknown layout name and then
-  silently falls back to dagre, and the plugin silences that warning.
-- No local machine paths, vault names or personal data in any committed file.
 
 ## Commits & pull requests
 
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-  `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `chore: ...`.
+Commit messages, README / contribution-guide sync, and CHANGELOG / GitHub Release note rules are
+maintained in [AGENTS.md](AGENTS.md) (Conventional Commits; review records and verification details
+stay out of user-facing notes).
+
 - Keep pull requests focused; describe **why** the change is needed.
-- Keep the four READMEs (`README.md`, `README.zh-CN.md`, `README.ja.md`, `README.ko.md`) and both
-  contribution guides (`CONTRIBUTING.md`, `CONTRIBUTING.zh-CN.md`) in sync when behaviour, settings
-  or directives change.
 - Bump `manifest.json` + `versions.json` in release PRs only.
-- `CHANGELOG.md` and GitHub Release notes are for ordinary users. Describe relevant features,
-  fixes, behaviour changes, compatibility and necessary usage instructions. Internal maintenance
-  may be summarised in one sentence; do not detail implementation, refactoring, developer tooling,
-  CI/deployment workflows, metadata cleanup, branding edits or community submission/review work.
-  Review decisions and verification records belong in `TODO.md`.
 
 ## Manual acceptance checklist
 
@@ -148,7 +141,8 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
    Live Preview still shows the card with ELK. Where a 1.14.x test install is available, also check
    that Live Preview leaves the native trust prompt visible until you allow rendering.
 4. Switching the Obsidian appearance re-renders diagrams with the matching theme — including
-   `%% cm:plain %%` diagrams and ones under a fixed (non-following) theme.
+   `%% cm:plain %%` diagrams and ones under manually chosen light or dark themes (after turning off
+   *Follow Obsidian appearance*).
 5. Resizing the pane re-fits the diagram and keeps it centred; a very narrow pane does not overflow.
    After zooming and panning by hand, changing *PNG resolution*, the interface language or
    *Toolbar visibility* keeps that view; changing *Auto-fit* or *Maximum upscale* re-fits.
@@ -200,7 +194,9 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     the text stays fully inside it, edges meet the diamond's sides rather than floating, and
     `classDef` fill/stroke still applies. *Settings → Rendering → Decision node shape* switches
     between the compact diamond and mermaid's square one and re-renders existing cards; `%% cm:plain %%`
-    blocks keep mermaid's square diamond regardless of that setting.
+    blocks keep mermaid's square diamond regardless of that setting. Labels containing `<br/>` break into
+    two lines, `click A "https://example.com"` and similar links work, rich HTML such as tables renders
+    as plain text, and `$$...$$` stays as source text rather than being typeset in every layout.
 15. Pele layout (needs Obsidian 1.15+): choose *Layout → Pele* for a flowchart. It is drawn with
     Pele's own arrangement — decision diamonds keep Pele's 1.6:1 shape whatever *Decision node
     shape* says — and zoom, the expanded view, PNG/SVG export, copy image and copy source all work
@@ -209,8 +205,9 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     formula shows an error card pointing to ELK / Dagre, and a syntax error shows Pele's line
     number. With *Default layout* set to Pele, open a note fresh in both views: the diagrams come up
     as Pele straight away. Reload the plugin and check that a per-diagram Pele choice persists.
-    Where an Obsidian without Pele is available (1.14.x), check that *Pele* is greyed out in the
-    menu and that a saved Pele choice falls back to the default layout with a one-time notice.
+    Where an Obsidian without Pele is available (1.14.x), check that settings does not list
+    *Pele* (a saved Pele default stays visible) and that *Pele* is disabled in the layout menu;
+    a saved Pele choice falls back to the default layout with a one-time notice.
 16. Discoverability: the very first card rendered after installing shows a one-off notice that a
     double-click opens the diagram expanded (it does not repeat); until a diagram has been expanded,
     hovering a card shows the *Double-click the diagram to expand* label left of the toolbar buttons

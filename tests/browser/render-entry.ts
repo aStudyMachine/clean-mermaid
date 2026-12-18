@@ -7,14 +7,26 @@ const FLOW = `flowchart TD
   B -->|否| D[结束流程]
   C --> D`;
 
+const STATE = `stateDiagram-v2
+  [*] --> S1
+  state "待成团：团长未付" as S1
+  S1 --> S2 : 团长本人支付成功回调
+  state "拼团中：团长已付并开始计时" as S2
+  S2 --> Success : 已付人数达标
+  S2 --> Fail : 到期且未开启模拟成团
+  state "拼团成功" as Success
+  state "拼团失败" as Fail
+  Success --> [*]
+  Fail --> [*]`;
+
 const results: unknown[] = [];
 (window as unknown as Record<string, unknown>).__cmResults = results;
 
 /**
  * 量出判断节点菱形的包围盒。
  *
- * 定位靠 `polygon.label-container`（mermaid 的 `insertPolygonShape` 给所有多边形节点打的类）——
- * 不能直接取第一个 polygon，箭头标记本身就是个三点 polygon。
+ * mermaid 13 把节点画在 `g.node` 里，菱形是里面唯一的 `<polygon>`（矩形节点是 `<rect>`，
+ * 箭头是 `<path>`），所以按 `g.node polygon` 定位即可。
  *
  * 这是「紧凑菱形补丁真的打在 mermaid 渲染时读的那份形状表上」的唯一硬证据：
  * 补丁静默失效时图照样出得来，只是菱形仍是正方形，肉眼在缩略图里很容易看漏。
@@ -22,7 +34,7 @@ const results: unknown[] = [];
 function decisionPolygonBox(svg: string): { width: number; height: number } | null {
 	const polygon = new DOMParser()
 		.parseFromString(svg, "image/svg+xml")
-		.querySelector("polygon.label-container");
+		.querySelector("g.node polygon");
 	const raw = polygon?.getAttribute("points")?.trim();
 	if (!raw) {
 		return null;
@@ -60,6 +72,7 @@ async function main(): Promise<void> {
 					width: Math.round(rendered.width),
 					height: Math.round(rendered.height),
 					hasThemeColor: rendered.svg.includes(String(theme.variables.primaryColor)),
+					hasFontStack: rendered.svg.includes("PingFang SC"),
 					svgBytes: rendered.svg.length,
 				});
 
@@ -186,38 +199,50 @@ async function main(): Promise<void> {
 		results.push({ check: "compact decision shape", error: error instanceof Error ? error.message : String(error) });
 	}
 
-	// 共用菱形处理器的其它图种会一起变扁（state 的 choice、block 的 ?）—— 记录实际结果供目检。
-	for (const [label, code] of [
-		[
-			"state choice",
-			"stateDiagram-v2\n  [*] --> s1\n  s1 --> c <<choice>>\n  c --> done: 成功\n  c --> s1: 重试\n",
-		],
-		["block question", "block-beta\n  columns 1\n  a[\"输入\"]\n  b?\"判断\"\n  c[\"输出\"]\n  a --> b\n  b --> c\n"],
-	] as const) {
-		try {
-			const rendered = await renderDiagram({
-				code,
-				theme: BUILTIN_THEMES[0],
-				layout: "dagre",
+	// 状态图的迁移标签保留圆角描边，但填充色要和状态节点明确区分，避免两者看成同一种节点。
+	try {
+		for (const theme of BUILTIN_THEMES) {
+			const state = await renderDiagram({
+				code: STATE,
+				theme,
+				layout: "elk",
 				elkMergeEdges: "default",
 				elkNodePlacement: "default",
 				decisionShape: "compact",
 				plain: false,
 			});
-			const box = decisionPolygonBox(rendered.svg);
-			results.push({
-				check: label,
-				polygonFound: !!box,
-				aspect: box ? Number((box.width / box.height).toFixed(3)) : null,
-			});
-		} catch (error) {
-			results.push({ check: label, error: error instanceof Error ? error.message : String(error) });
+			const doc = new DOMParser().parseFromString(state.svg, "image/svg+xml");
+			const root = doc.documentElement;
+			const nodeRect = root.querySelector("g.node.statediagram-state rect");
+			const edgeRect = root.querySelector("g.edgeLabel rect");
+			const style = root.getAttribute("style") ?? "";
+			const labelFill = String(theme.variables.stateEdgeLabelBackground);
+			const usesThemeFill = style.includes(`--mermaid-stateEdgeLabelBackground,${labelFill}`);
+			const row = {
+				check: "state transition labels",
+				theme: theme.id,
+				nodeStroked: !!nodeRect && nodeRect.getAttribute("stroke") !== "none",
+				labelKeepsBorder:
+					!!edgeRect && edgeRect.getAttribute("stroke") !== "none" && edgeRect.getAttribute("stroke") !== "",
+				labelFillDistinct: labelFill !== theme.variables.mainBkg && labelFill !== theme.variables.primaryColor,
+				labelUsesThemeFill: usesThemeFill,
+			};
+			results.push(row);
+			if (
+				!row.nodeStroked ||
+				!row.labelKeepsBorder ||
+				!row.labelFillDistinct ||
+				!row.labelUsesThemeFill
+			) {
+				throw new Error(`状态图迁移标签样式不符合预期（${theme.id}）`);
+			}
 		}
+	} catch (error) {
+		results.push({ check: "state transition labels", error: error instanceof Error ? error.message : String(error) });
 	}
 
-	// 校验数学渲染（katex 随 mermaid 传递引入，渲染抛错即此处记录 error）：
-	// mermaid 把 `$$...$$` 交给 katex.renderToString，输出 MathML。升级 katex
-	// 前后都跑这页，用本条判定有没有坏。
+	// 不引 @mermaid-js/plugin-math 时，图中 `$$…$$` 标签按字面文本显示（MATH_NOT_RENDERED 警告不阻断）。
+	// 判定：不出现数学元素或 katex 类，渲染成功且保留源文本。
 	try {
 		const math = await renderDiagram({
 			code: 'flowchart TD\n  A["能量公式 $$E = m c^2$$"] --> B[结果]',
@@ -229,11 +254,11 @@ async function main(): Promise<void> {
 			plain: false,
 		});
 		results.push({
-			check: "katex math",
+			check: "math labels fall back to text",
 			hasMathElement: math.svg.includes("<math"),
 			hasKatexClass: math.svg.includes("katex"),
-			width: Math.round(math.width),
-			height: Math.round(math.height),
+			keepsSourceText: math.svg.includes("$$E ="),
+			rendered: math.width > 0 && math.height > 0,
 		});
 
 		const mathBox = document.createElement("div");
@@ -249,10 +274,10 @@ async function main(): Promise<void> {
 		mathBox.appendChild(mathImg);
 		out.appendChild(mathBox);
 	} catch (error) {
-		results.push({ check: "katex math", error: error instanceof Error ? error.message : String(error) });
+		results.push({ check: "math labels fall back to text", error: error instanceof Error ? error.message : String(error) });
 	}
 
-	// strict 模式保留 HTTPS 节点链接和 HTML 换行，并过滤自定义协议。
+	// strict 模式保留 HTTPS 节点链接，`<br/>` 由 SVG tspan 分成两行，并过滤自定义协议。
 	for (const layout of ["elk", "dagre"] as const) {
 		const link = "https://example.com/";
 		const customLink = "obsidian://open?file=Example";
@@ -271,14 +296,25 @@ async function main(): Promise<void> {
 		);
 		const hasLink = links.includes(link);
 		const hasCustomLink = links.some((href) => href?.startsWith("obsidian:"));
-		const hasLineBreak = svg.querySelector("foreignObject br") !== null;
-		results.push({ check: "strict diagram links and line breaks", layout, hasLink, hasCustomLink, hasLineBreak });
-		if (!hasLink || hasCustomLink || !hasLineBreak) {
+		const hasLineBreak = Array.from(svg.querySelectorAll("g.node text")).some(
+			(text) =>
+				(text.textContent ?? "").includes("第一行") && (text.textContent ?? "").includes("第二行"),
+		);
+		const hasForeignObject = svg.querySelector("foreignObject") !== null;
+		results.push({
+			check: "strict diagram links and line breaks",
+			layout,
+			hasLink,
+			hasCustomLink,
+			hasLineBreak,
+			hasForeignObject,
+		});
+		if (!hasLink || hasCustomLink || !hasLineBreak || hasForeignObject) {
 			throw new Error(`strict 模式的节点链接或标签换行不符合预期（${layout}）`);
 		}
 	}
 
-	// strict 下标签与最终 SVG 都经过净化。
+	// strict 下标签与最终 SVG 都经过净化；v13 把危险标签按字面文本输出，不生成可执行元素。
 	try {
 		const payload = await renderDiagram({
 			code: 'flowchart TD\n  A["<img src=x onerror=window.__cmXss=1>"] --> B[ok]',
@@ -293,16 +329,18 @@ async function main(): Promise<void> {
 		holder.innerHTML = payload.svg;
 		document.body.appendChild(holder);
 		await new Promise((resolve) => setTimeout(resolve, 200));
+		const injectedElementFound = holder.querySelector("img") !== null;
 		const executableAttributeKept = holder.querySelector("[onerror]") !== null;
 		const xssExecuted = (window as unknown as Record<string, unknown>).__cmXss === 1;
 		results.push({
 			check: "svg sanitization",
-			payloadInOutput: /onerror/i.test(payload.svg),
+			literalTextInOutput: /onerror/i.test(payload.svg),
+			injectedElementFound,
 			executableAttributeKept,
 			xssExecuted,
 		});
 		holder.remove();
-		if (executableAttributeKept || xssExecuted) {
+		if (injectedElementFound || executableAttributeKept || xssExecuted) {
 			throw new Error("SVG 净化失败");
 		}
 	} catch (error) {

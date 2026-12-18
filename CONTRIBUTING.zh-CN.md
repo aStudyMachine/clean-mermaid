@@ -6,7 +6,7 @@
 
 ## 环境要求
 
-- Node.js 18 或更高版本，以及 npm（开发环境为 Node 24 / npm 11）
+- Node.js 22 或更高版本，以及 npm（CI 使用 Node 22，开发环境为 Node 24 / npm 11）
 - 手动测试需要 Obsidian 桌面端 —— 插件声明 `isDesktopOnly: true`，移动端既不支持也不测
 
 ## 本地准备
@@ -84,39 +84,33 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 | `scripts/resolve-vault.mjs` | 库名 ↔ 路径的换算（读 Obsidian vault 注册表；纯判定与文件读取分开，便于单测） |
 | `scripts/scan-asar.mjs` | Obsidian 升级后重新核对 `docs/obsidian-internals.md` 里的逆向结论 |
 | `scripts/verify-takeover.mjs` | 把接管与 Pele 布局依赖的 Obsidian 侧事实逐条断言；升级 Obsidian 后跑它 |
+| `scripts/import-meta-shim.js` | esbuild `inject` 垫片：把 ESM 依赖打进 CommonJS 的 `main.js` 时补上 `import.meta.url` |
 | `env.example` | `.local/.env` 的模板 —— 各台机器把自己的路径以键值对记在那里，不入库 |
+
+## 文档地图
+
+- [GLOSSARY.md](GLOSSARY.md) —— 项目共用词汇（卡片、画布、布局、展开查看、plain 块等）。
+- [docs/adr/](docs/adr/) —— 难反转决策及其理由。
+- [docs/obsidian-internals.md](docs/obsidian-internals.md) —— 接管、主题与 Pele 布局依赖的 Obsidian / mermaid 逆向结论；升级 Obsidian 后要重新核对。
+- [docs/agent-lessons.md](docs/agent-lessons.md) —— 跨会话沉淀的踩坑经验与核对手段。
+- [docs/pele-migration.md](docs/pele-migration.md) —— 整体替换 mermaid 搁置前的调研与实测数据，以及可选 Pele 布局的由来。
+- [AGENTS.md](AGENTS.md) —— 同一份文档地图，另含给 coding agent 的护栏。
 
 ## 实现约定
 
-- 所有 CSS 类名保持 `cm-` 命名空间，所有指令保持 `%% cm:... %%` 前缀。
-- 用户可见文案统一走 `plugin.t(英文, 简体中文, 日语, 韩语)`，无插件实例的模块用 `pick(language, …)`（见 `src/i18n.ts`）。卡片工具条、`⋯` 菜单、错误卡片、
-  展开查看器与提示里都不要留下硬编码标签。
-- 纯逻辑放到 `fit.ts` / `themes.ts` 这类模块里，保持可测试性。
-- 会被单测导入的模块不得在运行时 `import` `obsidian` 包：该包只有类型声明（`"main": ""`），离开
-  Obsidian 就无法解析。指令解析、自适应计算、主题选择、i18n 这些纯逻辑要放在不依赖它的模块里 ——
-  绑定 Obsidian 的是 `block.ts`、`main.ts`、`settings.ts`。
+编码护栏（`cm-` 命名空间、用户可见文案走 `src/i18n.ts`、无 Obsidian 依赖模块、不改写全局、Pele 分流、提交里不出现本机路径）统一维护在 [AGENTS.md](AGENTS.md)；规则变更改那一处，不要在这里另抄一份。
+
 - 渲染缓存键与卡片 signature 必须覆盖所有会影响 SVG 的输入：主题**内容**（用 `themeIdentity`，不是
   主题 id）、布局、ELK 选项、图表源码，以及 plain 模式下的明暗。少一项就会静默回放旧图。Pele 引擎的
   键是主题身份（plain 模式下是明暗）、图表源码，再加一个版本号 —— 外观或字体每变一次，`invalidatePele()`
   就让它加一。
-- 不要改写全局对象（不替换 `window.mermaid`、不产生全局 `mermaid.initialize` 副作用）；
-  按图配置一律通过注入指令实现。Pele 只读不写：每次渲染调 `window.pele.render()`，
-  不碰宿主共享的配置与注册表。
-- `pele` 与 `elk`、`dagre` 一样是布局值，但必须在到达 mermaid 之前被分给 Pele 引擎（见 `src/renderer.ts`）：
-  mermaid 对未注册的布局名只告警一声就静默回落 dagre，而插件把那条告警压掉了。
-- 任何提交进仓库的文件里都不得出现本机路径、vault 名称或个人信息。
 
 ## 提交与 PR
 
-- 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`feat: ...`、
-  `fix: ...`、`docs: ...`、`refactor: ...`、`chore: ...`。
+提交信息、四语 README / 贡献指南同步与 CHANGELOG / GitHub Release 说明规则统一维护在 [AGENTS.md](AGENTS.md)（遵循 Conventional Commits；复审记录与验证细节不写进面向用户的说明）。
+
 - PR 保持聚焦，并在描述里说明**为什么**需要这个改动。
-- 行为、设置或指令变更时，同步更新四份 README（`README.md`、`README.zh-CN.md`、`README.ja.md`、
-  `README.ko.md`）与两份贡献指南（`CONTRIBUTING.md`、`CONTRIBUTING.zh-CN.md`）。
 - 仅在发布 PR 里更新 `manifest.json` 与 `versions.json` 的版本号。
-- `CHANGELOG.md` 与 GitHub Release 说明面向普通用户，具体说明与用户相关的功能、修复、行为变化、
-  兼容性及必要的使用方式。内部维护可以一句概括，不展开实现细节、重构、开发工具、CI / 部署流程、
-  元数据清理、品牌措辞调整或社区上架 / 复审内容。复审决定与验证记录留在 `TODO.md`。
 
 ## 手动验收清单
 
@@ -133,8 +127,8 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
    未迁移设置的新建测试库重跑第 1–3 项。Obsidian 1.15+ 上确认
    `app.loadLocalStorage("mermaid-vault-trust")` 为空，实时预览仍显示使用 ELK 的卡片。
    有 1.14.x 测试环境时，另确认点「允许」前实时预览保留原生信任提示。
-4. 切换 Obsidian 明暗外观后，图表按对应主题重绘；`%% cm:plain %%` 的图、以及固定主题（不跟随明暗）
-   下的图同样如此。
+4. 切换 Obsidian 明暗外观后，图表按对应主题重绘；`%% cm:plain %%` 的图、以及关闭「跟随 Obsidian 明暗」
+   后单独指定的浅色 / 深色主题下的图同样如此。
 5. 拖动分栏宽度时图表自动缩放并保持居中；极窄分栏不溢出。手动放大并拖动后，改「PNG 分辨率」
    「界面语言」或「工具条显示方式」保持当前视角；改「自适应方式」「最大放大倍率」会重新适配。
 6. `Ctrl/Cmd + 滚轮`以指针为中心缩放；普通滚轮照常滚动笔记；拖拽可平移。**双击图表展开查看**，
@@ -171,15 +165,16 @@ gitignore，照 `env.example` 复制一份填写），不要写进任何入库�
 14. 判断节点：flowchart 的 `A{短标签}` 是贴着文字的菱形（宽大于高），文字完整落在菱形内，
     连边收口贴在菱形边上而不悬空，`classDef` 的填充与描边照常生效。*设置 → 渲染 → 判断节点形状*
     可在紧凑菱形与 mermaid 正方形之间切换，且已渲染的卡片会立即重绘；`%% cm:plain %%` 块不受该设置影响，
-    恒用 mermaid 的正方形菱形。
+    恒用 mermaid 的正方形菱形。标签含 `<br/>` 时分成两行，`click A "https://example.com"` 等链接可用，
+    含表格等富 HTML 标签时按普通文本显示，`$$…$$` 公式在各布局下都按源文本显示而不是排版。
 15. Pele 布局（需要 Obsidian 1.15+）：对一张流程图选「布局 → Pele」。它按 Pele 自己的排布绘制
     （判断菱形恒为 Pele 的 1.6:1，不受「判断节点形状」影响），缩放、展开查看、PNG/SVG 导出、
     复制图片与复制源码在阅读视图与实时预览里都可用。`%% cm:layout=pele %%` 与在设置里把「默认布局」
     选为 Pele 得到同样的图；切换明暗或主题后颜色跟着变；`$$` 公式显示指向
     ELK / Dagre 的错误卡片，语法错误显示 Pele 的行号。把「默认布局」设为 Pele 后在两个视图里
     新打开一篇笔记：图表直接以 Pele 呈现。重载插件，确认单图的 Pele 选择仍在。
-    有不含 Pele 的 Obsidian（1.14.x）环境时，确认菜单里「Pele」置灰，已保存的 Pele 选择
-    回落到默认布局并提示一次。
+    有不含 Pele 的 Obsidian（1.14.x）环境时，确认设置里不列出 Pele（已保存的默认布局为 Pele 时保留显示）、
+    菜单里「Pele」置灰，已保存的 Pele 选择回落到默认布局并提示一次。
 16. 发现性：装好插件首次渲染出卡片时弹一次「双击图表即可展开查看」的提示（之后不再弹）；
     还没展开过图表前，悬停卡片可见工具条左侧的「双击图表也能展开」标签（窄分栏下允许截断），展开任意
     一张图后各卡片的标签一并消失；`⤢` 的悬停提示只写「展开图表」，全插件图标按钮只出一个气泡（见下一项）。

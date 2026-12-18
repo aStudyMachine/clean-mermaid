@@ -15,7 +15,7 @@ description: Obsidian 社区插件的「复审整改 → 抬版本 → 出包 �
 
 ## 硬约束（先记住这五条，违反必然返工）
 
-1. **`workflow_dispatch` 只有当 workflow 文件存在于默认分支时才能触发**（触发时可在下拉里选别的 ref）。所以「先把 release workflow 合到默认分支」是跑 dry-run 的前置条件，不是可选项。
+1. **`workflow_dispatch` 只有当 workflow 文件存在于默认分支时才能触发**（触发时可在下拉里选别的 ref，执行的是所选 ref 上的 workflow 文件版本）。所以默认分支上必须已有一份可触发的 release workflow。
 2. **发新 Release 必须同时抬 `manifest.json` 的 `version`，且该文件要合到默认分支** —— 目录读默认分支 HEAD。
 3. **发布后必须手动点「Check for new releases」，否则目录不会重扫。** 没有自动 webhook。
 4. **复审是自动扫描，不是用户评价**，条目分 Warning / Recommendation / **Error** 三档。Warning 的多少不影响 listing 可用；但**出现 Error 级会把整次 release 复审打成 `Failed`，插件因此在社区目录搜不到**（维护者实测），且只有**发新版本**才能恢复。
@@ -59,57 +59,58 @@ description: Obsidian 社区插件的「复审整改 → 抬版本 → 出包 �
 - 有用的事实：**插件版本号不进打包产物**（抬 `version` 后 `main.js` 字节不变，可 grep 旧版本号确认）。这条可当归因基线 —— 若抬版本后 `main.js` 哈希变了，一定是别的原因。
 - `CHANGELOG.md` 与 GitHub Release 说明**只写变更内容**（新增 / 修复 / 变更 / 兼容性）。「本轮不修的项及其理由」「跑过的验证过程」留在仓库待办，不要塞进发布物：在一个没有用户可见变化的补丁版发布说明里放三十行内部申辩，读者只会困惑。
 
-### Release 说明的统一格式（0.1.8 起）
+### Release 说明的统一格式
 
-GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间空一行：
+GitHub Release 说明固定以 `# <插件名> <版本>` 开头，**英文在前、中文在后**，各用 H2 分区：
 
 ```markdown
+# Plugin Name 1.2.3
+
 ## English
 
-### New
+### New features
 
-- ...
+* **Short bold title**: ...
 
-### Changed
+### Bug fixes
 
-- ...
+* **Short bold title**: ...
 
-### Fixed
+### Experience improvements
 
-- ...
+* **Short bold title**: ...
 
 ### Compatibility
 
-- ...
+* ...
 
 ## 简体中文
 
-### 新增
+### 新功能
 
-- ...
+* **短标题**：...
 
-### 变更
+### 问题修复
 
-- ...
+* **短标题**：...
 
-### 修复
+### 使用体验优化
 
-- ...
+* **短标题**：...
 
 ### 兼容性
 
-- ...
+* ...
 ```
 
-- 章节按需出现，顺序固定为 New → Changed → Fixed → Compatibility（中文对应新增 → 变更 →
-  修复 → 兼容性），空章节省略；兼容性写**该版本发布当时**的真实最低版本与平台，不用当前
-  状态改写历史。
-- 只写普通用户能直接感知的功能、行为变化与兼容性。安全修复可以保留一条简短的
-  `Fixed` / `修复`（0.1.5 的 KaTeX 公告即此）；内部维护、构建证明、安装步骤、README
-  链接、体积说明不写进 Release 说明。
-- 没有用户可见变化的版本（如 0.1.3 / 0.1.6）写一句双语「仅内部维护，无用户可见变化」加
-  兼容性，不硬凑 New / Changed 条目。
-- 当前范本是 0.1.8 的 Release 正文；历史 0.1.0–0.1.7 已按此格式回填。
+- 章节按需出现，顺序固定为 New features → Bug fixes → Experience improvements → Compatibility
+  （中文对应新功能 → 问题修复 → 使用体验优化 → 兼容性），省略空章节；兼容性写**该版本发布当时**的
+  真实最低版本与平台，不用当前状态改写历史。
+- 每条用粗体短标题加面向用户的说明句；只写普通用户能直接感知的功能、行为变化与兼容性。安全修复
+  可以保留一条简短的 Bug fixes / 问题修复；内部维护、构建证明、安装步骤、README 链接、体积说明
+  不写进 Release 说明。
+- 没有用户可见变化的版本写一句双语「仅内部维护，无用户可见变化」加兼容性，不硬凑条目。
+- 当前范本可参考 `aStudyMachine/sub-page` 0.2.1 的 Release 正文。
 
 ## 3. 出包：CI + dry-run 先行
 
@@ -119,7 +120,7 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 - 输入项三个：`version`（必填）、`notes`（可留空，双语正文之后到 GitHub 上补）、**`publish` 布尔开关且默认 `false`**。没有这个开关就没法安全地「只构建打印哈希」。
 - 权限按步骤分粒度：整体 `contents: read`，只在发布 job 上开 `contents: write` + `id-token: write` + `attestations: write`。
 - `if: ${{ inputs.publish }}` 要挂在**各个发布步骤**上，不要挂在 job 级 —— 挂 job 级会让 dry-run 直接跳过构建，比对哈希这一步就没数据了。
-- 加一个「校验版本三处一致」步骤：读 `manifest.json` / `package.json` / `versions.json`，与 `inputs.version` 不符就 `exit 1`。再加一个「发布前检查分支」步骤，非默认分支拒绝 publish。
+- 加一个「校验版本三处一致」步骤：读 `manifest.json` / `package.json` / `versions.json`，与 `inputs.version` 不符就 `exit 1`。再加一个「发布前检查分支」步骤，只允许约定的发布分支（如 `dev`，必要时保留 `main`），其它分支拒绝 publish；创建 Release 时传 `--target "$GITHUB_SHA"`，确保 tag 钉在本次发布的提交上。
 - 构建链路照 CI 常规：`npm ci` → `npm test` → `npm run build` → `sha256sum main.js manifest.json styles.css`。
 - **签名必须与构建在同一个 workflow、同一个 job**，build provenance 依赖当次产出的工件；跨 workflow 签不了。
 - 用 `actions/attest@v4` 签 `main.js` 与 `styles.css`（`subject-path` 多行）。**动手前先查最新版**（`gh release list -R actions/attest --limit 3`）：v4 起 `actions/attest-build-provenance` 只是 `actions/attest` 的包装，官方建议新实现直接用后者；凭记忆写 `@v2` 会直接用错。
@@ -127,22 +128,22 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 ### 发布顺序
 
 1. 抬版本 + 同步 lock，一次 chore 提交；本地 `npm test` + `npm run build` 通过，记下本机三个产物的 sha256 作为基准。
-2. 推开发分支。
-3. **对开发分支 HEAD 跑 `Review branch` 预览扫描**：`https://community.obsidian.md/account/plugins/<plugin-id>/review-branch`，输入框填 branch / tag / 完整 SHA（留空 = 默认分支），点 `Run preview scan`，等条目从 `Pending` 变 `Completed`，**正文里没有 Error 级才继续**。规则只看文件内容、与提交哈希无关，所以在开发分支上扫、合并不改变结论；扫描尚未通过前不要合并默认分支。预览覆盖代码侧（Source code / CSS lint / Behavior / Dependencies），**但不含 `Releases` 与 `Build verification` 两节**（它没有 release 资产可比），所以产物侧结论仍要靠第 7 步的三方哈希。
+2. 候选提交合入 `dev` 并推送，确保 `dev` 是最新代码。
+3. **对 `dev` HEAD 跑 `Review branch` 预览扫描**：`https://community.obsidian.md/account/plugins/<plugin-id>/review-branch`，输入框填 branch / tag / 完整 SHA（留空 = 默认分支），点 `Run preview scan`，等条目从 `Pending` 变 `Completed`，**正文里没有 Error 级才继续**。规则只看文件内容、与提交哈希无关，所以在开发分支上扫、之后合并默认分支不改变结论；扫描尚未通过前不要合并默认分支。预览覆盖代码侧（Source code / CSS lint / Behavior / Dependencies），**但不含 `Releases` 与 `Build verification` 两节**（它没有 release 资产可比），所以产物侧结论仍要靠第 5 步的三方哈希。
    - 点完会**跳到插件详情页** `community.obsidian.md/account/plugins/<plugin-id>`，结果不在 review-branch 表单页看。
    - 该页是服务端渲染快照，**条目状态不会自己更新**：判定前先重新导航一次，否则一直读到 `Pending` 会误判「扫描卡住」。判定方式是读条目的 group 文本 `Date : … Version／Ref : X Commit : <Pending|Completed|Failed>`，轮询间隔 ≥60 秒。
+   - 用 bsk 轮询时，**导航到同一 URL 不会重新加载**，必须带查询串强制刷新（`…plugins/<plugin-id>?t=$(date +%s)`）。页面上还并列着历史条目，判定前把 group 的 `Ref` 与本次 SHA 对齐 —— 旧 Failed 条目里的 Error 不算本次结果。
    - 实测耗时：预览约 3 分钟，2026-11-23 一轮在 2.5 分钟仍 `Pending`、第 4 分钟才转 `Completed`（正式 release 复审 1–2 分钟）。`Pending` 期间只先出部分小节 —— 此时缺项**不代表失败**；反过来，`Completed` 结果里**没有出现的小节代表该组无发现**（本次只有 CSS LINT 与 DEPENDENCIES，没有 SOURCE CODE 就是干净的），不要当成扫描没跑完。
-4. 合到默认分支并推送 —— **这一步同时让 workflow 变得可触发**。
-5. **断言合并提交与预览提交的文件树一致**：`git diff --stat <预览的SHA> <合并提交>` 必须为空（`git rev-parse <SHA>^{tree}` 两值相同），用这个零成本断言替代对合并提交的重复扫描。**不为空说明默认分支上有开发分支没有的改动**，预览没有覆盖那些文件 —— 停下来，对合并提交补扫一次，无 Error 才继续。
-6. 触发 **dry-run**（不勾 `publish`），等它成功。
+4. 对 `dev` HEAD 触发 **dry-run**（不勾 `publish`），等它成功。
    - **「Workflow dispatch failed / Workflow could not be run」不等于配置有错**：实测头两次浏览器提交被 GitHub 拒，第三次原样重试即成功。先重试（2–3 次）再怀疑权限或 workflow 文件；重试前用 `gh workflow list` 确认 workflow 仍是 `active`。
    - 勾 `publish` 时务必先 `evaluate` 把表单里**所有** `input` 的 `name / type / value` 打出来核对：布尔输入是 `hidden` + `checkbox` 成对，点 checkbox 只改后者，**提交时生效的是 hidden**（见第 5 节第 3 点）。
-7. **三方 sha256 比对**：本机基准 / CI 日志里「产物哈希」步骤 / release 资产的 digest。三者逐一相同才继续；**不同就停下来上报，不要放宽成「差不多就行」**。
-8. 再触发一次 `publish=true` 建 Release 并签名。
-9. 补中英双语 Release 说明（workflow 的 `notes` 只吃单行，留空时是占位句）。
-10. 到社区目录点「Check for new releases」，并**等该 version 的条目回到 `Completed` 才算发完**（见第 6 节）。
+5. **三方 sha256 比对**：本机基准 / CI 日志里「产物哈希」步骤 / release 资产的 digest。三者逐一相同才继续；**不同就停下来上报，不要放宽成「差不多就行」**。
+6. 在 `dev` 上触发 `publish=true` 建 Release 并签名；workflow 用 `--target "$GITHUB_SHA"` 把 tag 钉在本次发布提交上。
+7. 合并 `dev` 回默认分支并推送，**断言默认分支的合并提交与预览提交的文件树一致**：`git diff --stat <预览的SHA> <合并提交>` 必须为空（`git rev-parse <SHA>^{tree}` 两值相同），用这个零成本断言替代对合并提交的重复扫描。**不为空说明默认分支上有开发分支没有的改动**，预览没有覆盖那些文件 —— 停下来，对合并提交补扫一次，无 Error 才继续。
+8. 补中英双语 Release 说明（workflow 的 `notes` 只吃单行，留空时是占位句；可用 `gh release edit <tag> --notes-file` 写入完整正文）。
+9. 到社区目录点「Check for new releases」，并**等该 version 的条目回到 `Completed` 才算发完**（见第 6 节）。
 
-> **窗口风险**：第 4 步到第 8 步之间，默认分支的 `manifest.json` 已经写新版本、而最新 Release 还是旧版本。目录读的是默认分支 manifest，所以**别把这两步隔一夜**。
+> **窗口风险**：第 6 步到第 7 步之间，Release 已指向新版本而默认分支 HEAD 的 `manifest.json` 还是旧版本。目录读的是默认分支 manifest，所以**别把这两步隔一夜**。
 
 ## 4. gh 的实测坑
 
@@ -195,11 +196,11 @@ GitHub Release 说明固定**英文在前、中文在后**，各用 H2，中间�
 
 - [ ] `manifest.json` / `package.json` / `versions.json` / `package-lock.json` 四处版本一致，lock 由 `npm install` 生成
 - [ ] 动过依赖则 `npm ci` 已验 parity
-- [ ] 发版前对开发分支 HEAD 跑过 branch 预览，正文**无 Error 级**；合并默认分支后已断言两提交文件树一致
+- [ ] 发版前对 dev HEAD 跑过 branch 预览，正文**无 Error 级**；正式发布在 dev 完成，随后合并 main 并已断言两提交文件树一致
 - [ ] dry-run 成功，且 CI 产物 sha256 与本机**逐一相同**
 - [ ] Release 资产齐（`main.js` / `manifest.json` / `styles.css`），digest 与本机、CI 三方一致
 - [ ] 日志出现 `Attestation created for N subjects`
-- [ ] Release 说明只含用户可见变更，英文在前、中文在后（New / Changed / Fixed / Compatibility）
+- [ ] Release 说明只含用户可见变更，英文在前、中文在后（New features / Bug fixes / Experience improvements / Compatibility）
 - [ ] 默认分支与最新 Release 的版本号已收敛（没有停在「manifest 新、Release 旧」的窗口里）
 - [ ] 已点「Check for new releases」，并**亲眼确认该 version 条目为 `Completed`**（不是「请求已发出」）
 - [ ] 仓库内不出现本机路径、账号名、测试库名；不修项的理由在待办而不是发布物里
