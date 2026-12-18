@@ -42,7 +42,7 @@ settings, including the **Dagre** layout. [Obsidian switched to Pele in 1.15](ht
   keeps fitting the window, and any manual zoom or pan flips it off so your zoom is never overwritten;
   press `0` or click the button again to turn it back on, and double-click anywhere inside the viewer
   to close it. Pan, wheel/pinch zoom, export.
-- **4 built-in themes** — Clean Light, Clean Dark, Neutral, GitHub Light — plus **custom themes**
+- **6 built-in themes** — Clean Light / Clean Dark, Neutral Light / Neutral Dark, GitHub Light / GitHub Dark — plus **custom themes**
   as plain Mermaid `themeVariables` JSON, with validation.
 - **Light/dark aware** — follows the Obsidian appearance automatically and re-renders on switch.
 - **UI language** — English, Simplified Chinese, Japanese and Korean for the settings, card toolbar,
@@ -118,7 +118,7 @@ own diamond.
 | Group | Options |
 | --- | --- |
 | Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
-| Appearance | Light/dark theme, follow Obsidian appearance, fixed theme |
+| Appearance | Theme family (Clean / Neutral / GitHub), follow Obsidian appearance (turn off to set light and dark themes separately) |
 | Layout | Default layout (ELK/Dagre/Pele), ELK options (sub-page: merge edges, node placement strategy), auto-fit mode, max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |
 | Rendering | Enable Clean Mermaid rendering, render as image, `%% cm: %%` directives, decision node shape (compact diamond / mermaid square) |

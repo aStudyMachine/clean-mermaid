@@ -36,7 +36,7 @@ Obsidian 1.14.4 使用内置的 **Mermaid 11.13.0** 和原生配置，布局为 
   自适应按钮是**两态开关**（已开启 / 已关闭）：开启时始终跟着窗口自适应，你一旦手动缩放或平移它就
   自动切到已关闭，缩放不再被覆盖；按 `0` 或再点一次按钮即可重新开启。查看器里双击任意位置直接关闭。
   支持平移、滚轮/双指缩放、导出。
-- **4 个内置主题** —— Clean Light、Clean Dark、Neutral、GitHub Light；另支持以标准 Mermaid
+- **6 个内置主题** —— Clean Light / Clean Dark、Neutral Light / Neutral Dark、GitHub Light / GitHub Dark；另支持以标准 Mermaid
   `themeVariables` JSON 编写的**自定义主题**，并带校验。
 - **明暗自适应** —— 跟随 Obsidian 外观自动切换，并在切换时即时重绘。
 - **界面语言** —— 设置、卡片工具条、菜单、展开查看器和提示支持简体中文、英语、日语和韩语。
@@ -108,7 +108,7 @@ flowchart LR
 | 分组 | 选项 |
 | --- | --- |
 | 语言（置顶） | 自动（跟随 Obsidian）、English、简体中文、日本語、한국어 |
-| 外观 | 浅色/深色主题、跟随 Obsidian 明暗、固定主题 |
+| 外观 | 主题系列（Clean / Neutral / GitHub）、跟随 Obsidian 明暗（关闭后可分别选择浅色与深色模式主题） |
 | 布局 | 默认布局（ELK/Dagre/Pele）、ELK 专属子页（合并连线、节点排布策略）、自适应方式、最大放大倍率、最大高度 |
 | 交互 | Ctrl/Cmd + 滚轮缩放、拖拽平移、工具条显示方式、双击操作（展开查看 / 复位缩放 / 不响应） |
 | 渲染 | 启用 Clean Mermaid 渲染、图片化渲染、`%% cm: %%` 指令支持、判断节点形状（紧凑菱形 / mermaid 正方形） |

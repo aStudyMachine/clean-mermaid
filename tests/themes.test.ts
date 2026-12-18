@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
 	BUILTIN_THEMES,
+	BUILTIN_THEME_PAIRS,
 	allThemes,
 	clearThemeReferences,
 	customToDefinition,
 	findTheme,
+	findThemePair,
+	matchedThemePair,
+	migrateThemeSettings,
 	parseThemeVariables,
 	repairThemeReferences,
 	resolveActiveTheme,
 	stringifyThemeVariables,
 	themeCanvasColor,
+	themeFamilyForSettings,
 	themeIdentity,
 	type ThemeDefinition,
 } from "../src/themes";
@@ -21,7 +26,6 @@ const base: CleanMermaidSettings = {
 	lightThemeId: "clean-light",
 	darkThemeId: "clean-dark",
 	followAppearance: true,
-	fixedThemeId: "clean-light",
 	layoutEngine: "elk",
 	diagramLayouts: {},
 	elkMergeEdges: "default",
@@ -78,13 +82,24 @@ describe("themeIdentity", () => {
 });
 
 describe("built-in themes", () => {
-	it("keeps the four documented ids in order", () => {
+	it("keeps the six documented ids in paired light/dark order", () => {
 		expect(BUILTIN_THEMES.map((theme) => theme.id)).toEqual([
 			"clean-light",
 			"clean-dark",
 			"neutral",
+			"neutral-dark",
 			"github-light",
+			"github-dark",
 		]);
+		expect(BUILTIN_THEMES.map((theme) => theme.name)).toEqual([
+			"Clean Light",
+			"Clean Dark",
+			"Neutral Light",
+			"Neutral Dark",
+			"GitHub Light",
+			"GitHub Dark",
+		]);
+		expect(BUILTIN_THEMES.map((theme) => theme.dark)).toEqual([false, true, false, true, false, true]);
 		expect(BUILTIN_THEMES.every((theme) => theme.builtin)).toBe(true);
 	});
 
@@ -108,6 +123,31 @@ describe("built-in themes", () => {
 			expect(theme.variables.stateEdgeLabelBackground).not.toBe(theme.variables.primaryColor);
 			expect(typeof theme.variables.transitionLabelColor).toBe("string");
 		}
+	});
+
+	it("groups the six built-ins into three ordered light/dark pairs", () => {
+		expect(BUILTIN_THEME_PAIRS.map((pair) => pair.name)).toEqual(["Clean", "Neutral", "GitHub"]);
+		expect(BUILTIN_THEME_PAIRS.map((pair) => pair.id)).toEqual(["clean", "neutral", "github"]);
+		for (const pair of BUILTIN_THEME_PAIRS) {
+			expect(findThemePair(pair.id)).toBe(pair);
+			const light = BUILTIN_THEMES.find((theme) => theme.id === pair.light);
+			const dark = BUILTIN_THEMES.find((theme) => theme.id === pair.dark);
+			expect(light?.dark).toBe(false);
+			expect(dark?.dark).toBe(true);
+		}
+	});
+
+	it("matches a theme pair only when both slots agree", () => {
+		expect(matchedThemePair({ lightThemeId: "neutral", darkThemeId: "neutral-dark" })?.id).toBe("neutral");
+		expect(matchedThemePair({ lightThemeId: "neutral-dark", darkThemeId: "neutral-dark" })).toBeUndefined();
+		expect(matchedThemePair({ lightThemeId: "neutral", darkThemeId: "github-dark" })).toBeUndefined();
+	});
+
+	it("derives the nearest family from either slot and falls back to Clean", () => {
+		expect(themeFamilyForSettings({ lightThemeId: "github-light", darkThemeId: "github-dark" }).id).toBe("github");
+		expect(themeFamilyForSettings({ lightThemeId: "neutral-dark", darkThemeId: "custom" }).id).toBe("neutral");
+		expect(themeFamilyForSettings({ lightThemeId: "custom", darkThemeId: "github-dark" }).id).toBe("github");
+		expect(themeFamilyForSettings({ lightThemeId: "custom", darkThemeId: "other" }).id).toBe("clean");
 	});
 });
 
@@ -164,24 +204,78 @@ describe("parseThemeVariables", () => {
 	});
 });
 
+describe("migrateThemeSettings", () => {
+	it("maps legacy codex ids and keeps a legacy pair auto-following", () => {
+		const target = Object.assign(
+			settings({
+				lightThemeId: "codex-light",
+				darkThemeId: "codex-dark",
+				followAppearance: true,
+			}),
+			{ fixedThemeId: "clean-light" },
+		);
+		expect(migrateThemeSettings(target)).toBe(true);
+		expect(target.lightThemeId).toBe("clean-light");
+		expect(target.darkThemeId).toBe("clean-dark");
+		expect(target.followAppearance).toBe(true);
+		expect("fixedThemeId" in target).toBe(false);
+	});
+
+	it("migrates a legacy fixed theme into both slots so it stays pinned", () => {
+		const target = Object.assign(
+			settings({
+				lightThemeId: "clean-light",
+				darkThemeId: "clean-dark",
+				followAppearance: false,
+			}),
+			{ fixedThemeId: "neutral" },
+		);
+		expect(migrateThemeSettings(target)).toBe(true);
+		expect(target.lightThemeId).toBe("neutral");
+		expect(target.darkThemeId).toBe("neutral");
+		expect(target.followAppearance).toBe(false);
+		expect("fixedThemeId" in target).toBe(false);
+	});
+
+	it("switches old mismatched or custom choices to manual mode and keeps the slots", () => {
+		const target = Object.assign(
+			settings({
+				lightThemeId: "neutral-dark",
+				darkThemeId: "neutral-dark",
+				followAppearance: true,
+			}),
+			{ fixedThemeId: "clean-light" },
+		);
+		expect(migrateThemeSettings(target)).toBe(true);
+		expect(target.lightThemeId).toBe("neutral-dark");
+		expect(target.darkThemeId).toBe("neutral-dark");
+		expect(target.followAppearance).toBe(false);
+	});
+
+	it("leaves already migrated settings alone", () => {
+		const target = settings({ lightThemeId: "github-light", darkThemeId: "github-dark", followAppearance: true });
+		expect(migrateThemeSettings(target)).toBe(false);
+		const manual = settings({ lightThemeId: "neutral", darkThemeId: "neutral-dark", followAppearance: false });
+		expect(migrateThemeSettings(manual)).toBe(false);
+	});
+});
+
 describe("clearThemeReferences", () => {
 	it("replaces every reference to the deleted theme with the built-in defaults", () => {
 		const target = settings({
 			lightThemeId: "mine",
 			darkThemeId: "mine",
-			fixedThemeId: "mine",
 		});
 		expect(clearThemeReferences(target, "mine")).toBe(true);
 		expect(target.lightThemeId).toBe("clean-light");
 		expect(target.darkThemeId).toBe("clean-dark");
-		expect(target.fixedThemeId).toBe("clean-light");
 	});
 
 	it("leaves unrelated references alone", () => {
-		const target = settings({ lightThemeId: "neutral", darkThemeId: "clean-dark", fixedThemeId: "neutral" });
+		const target = settings({ lightThemeId: "neutral", darkThemeId: "clean-dark" });
 		expect(clearThemeReferences(target, "mine")).toBe(false);
 		expect(target.lightThemeId).toBe("neutral");
-		expect(target.fixedThemeId).toBe("neutral");
+		expect(target.darkThemeId).toBe("clean-dark");
 	});
 
 	it("only rewrites the slots that point at the deleted id", () => {
@@ -194,42 +288,71 @@ describe("clearThemeReferences", () => {
 
 describe("repairThemeReferences", () => {
 	it("rewrites dangling ids, including ones left by deleted custom themes", () => {
-		const target = settings({ lightThemeId: "gone", darkThemeId: "gone-dark", fixedThemeId: "gone-fixed" });
+		const target = settings({ lightThemeId: "gone", darkThemeId: "gone-dark" });
 		expect(repairThemeReferences(target)).toBe(true);
 		expect(target.lightThemeId).toBe("clean-light");
 		expect(target.darkThemeId).toBe("clean-dark");
-		expect(target.fixedThemeId).toBe("clean-light");
 	});
 
-	it("keeps valid built-in and custom ids", () => {
+	it("keeps valid independent built-in and custom ids while not auto-pairing", () => {
 		const target = settings({
+			followAppearance: false,
 			lightThemeId: "neutral",
 			darkThemeId: "mine",
-			fixedThemeId: "github-light",
 			customThemes: [customToDefinition(custom("mine", "#abcdef", true))],
 		});
 		expect(repairThemeReferences(target)).toBe(false);
+		expect(target.lightThemeId).toBe("neutral");
 		expect(target.darkThemeId).toBe("mine");
+	});
+
+	it("snaps a half-broken pair back to a whole built-in family while auto-pairing", () => {
+		const target = settings({
+			followAppearance: true,
+			lightThemeId: "gone",
+			darkThemeId: "neutral-dark",
+		});
+		expect(repairThemeReferences(target)).toBe(true);
+		expect(target.lightThemeId).toBe("neutral");
+		expect(target.darkThemeId).toBe("neutral-dark");
 	});
 });
 
 describe("resolveActiveTheme", () => {
-	it("follows the appearance when asked to", () => {
+	it("follows the appearance with the paired built-in themes", () => {
 		expect(resolveActiveTheme(settings(), true).id).toBe("clean-dark");
 		expect(resolveActiveTheme(settings(), false).id).toBe("clean-light");
 	});
 
-	it("pins the fixed theme when not following the appearance", () => {
-		const pinned = settings({ followAppearance: false, fixedThemeId: "neutral" });
-		expect(resolveActiveTheme(pinned, true).id).toBe("neutral");
-		expect(resolveActiveTheme(pinned, false).id).toBe("neutral");
+	it("uses each appearance slot independently when auto pairing is off", () => {
+		const manual = settings({
+			followAppearance: false,
+			lightThemeId: "neutral",
+			darkThemeId: "github-dark",
+		});
+		expect(resolveActiveTheme(manual, true).id).toBe("github-dark");
+		expect(resolveActiveTheme(manual, false).id).toBe("neutral");
+	});
+
+	it("uses the same slot for both appearances when both slots hold one theme", () => {
+		const pinned = settings({
+			followAppearance: false,
+			lightThemeId: "neutral-dark",
+			darkThemeId: "neutral-dark",
+		});
+		expect(resolveActiveTheme(pinned, true).id).toBe("neutral-dark");
+		expect(resolveActiveTheme(pinned, false).id).toBe("neutral-dark");
 	});
 
 	it("lets a per-diagram override win over both", () => {
 		expect(resolveActiveTheme(settings(), true, "neutral").id).toBe("neutral");
-		expect(resolveActiveTheme(settings({ followAppearance: false, fixedThemeId: "neutral" }), false, "github-light").id).toBe(
-			"github-light",
-		);
+		expect(
+			resolveActiveTheme(
+				settings({ followAppearance: false, lightThemeId: "neutral-dark", darkThemeId: "neutral-dark" }),
+				false,
+				"github-light",
+			).id,
+		).toBe("github-light");
 	});
 
 	it("ignores an override id that does not exist", () => {

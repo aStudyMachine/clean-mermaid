@@ -161,6 +161,16 @@ API：`SettingGroupItem = SettingDefinition | SettingDefinitionPage`（`obsidian
 复核方式：`npm run build` 的类型检查保证结构合法；部署后进设置页确认入口出现在目标组内、点入后
 两个下拉可正常读写。
 
+### 条件显隐的声明式设置只在 `update()` 后重算
+
+**教训**：主题设置里「主题系列」行与浅 / 深两个下拉框用 `visible: () => …` 按「跟随 Obsidian 明暗」
+显隐。切换开关时只改 settings 并保存，设置页不会自己重新求值 `visible`，界面会停在旧的隐藏 / 展开状态；
+`render` 自定义行里的下拉选中值也要靠重渲染刷新。另外，成对主题修复悬空引用时，若先把失效槽位重置为
+默认再推断系列，会把另一槽位仍有效的系列误判成 Clean。
+
+**对策**：条件项切换在 `setControlValue` 改完值后显式调用 `this.update()` 重渲染设置页；成对配置的
+修复 / 迁移先按未损坏槽位推断系列再统一成对，并给迁移与修复逻辑补幂等单测。
+
 ## 宿主 UI 与交互
 
 ### `aria-label` 就是 Obsidian 的悬浮提示数据源，与 `title` 并存必然双气泡
@@ -255,7 +265,7 @@ API：`SettingGroupItem = SettingDefinition | SettingDefinitionPage`（`obsidian
 
 **教训**：v13 从示意图源码里的 `%%{init}%%` 接收 `themeVariables` 时用 `^[\d "#%(),.;A-Za-z]+$` 校验值；
 `-apple-system, BlinkMacSystemFont, "Segoe UI", …` 字体栈因连字符 `-` 不匹配被**静默置空**（没有
-warning 返回），而空串还会覆盖 `initialize` 的顶层 `fontFamily`，结果整张图字体丢失。插件四套内置主题
+warning 返回），而空串还会覆盖 `initialize` 的顶层 `fontFamily`，结果整张图字体丢失。插件内置主题
 的 `variables` 都带这个字体栈。
 
 **对策**：注入 `themeVariables` 前剥掉 `fontFamily`，字体统一由 `initialize({ fontFamily:

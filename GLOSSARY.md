@@ -67,3 +67,14 @@ _Avoid_: 重置视图、还原
 用来告诉用户某个手势存在的一次性 UI，用完即撤。现有两处：首次渲染时的一条提示条，
 以及展开过图表之前显示在工具条左侧的「双击展开」标签。
 _Avoid_: 引导、onboarding、新手提示
+
+**主题（Theme）**：
+一组控制图表配色与字体的 Mermaid `themeVariables`。插件内置若干主题，用户也可以创建自定义主题；
+它决定图表怎么上色，与 Obsidian 自身的界面外观无关。
+_Avoid_: 皮肤、配色方案、图表样式
+
+**内置主题（Built-in theme）**：
+随插件提供、不能在设置里直接编辑的主题，按三个系列成对提供：Clean Light / Clean Dark、
+Neutral Light / Neutral Dark、GitHub Light / GitHub Dark。默认选一个系列并随 Obsidian 明暗自动使用
+对应的浅色 / 深色版本；关闭「跟随 Obsidian 明暗」后可分别选择浅色与深色模式主题。
+_Avoid_: 预设主题、默认主题（默认主题只指当前选中的 Clean Light）

@@ -4,11 +4,15 @@ import type { LanguageSetting, Translation } from "./i18n";
 import type { LayoutEngine } from "./layout";
 import {
 	BUILTIN_THEMES,
+	BUILTIN_THEME_PAIRS,
 	allThemes,
 	clearThemeReferences,
 	findTheme,
+	findThemePair,
+	migrateThemeSettings,
 	parseThemeVariables,
 	stringifyThemeVariables,
+	themeFamilyForSettings,
 } from "./themes";
 import { unmappedThemeFields } from "./pele-theme";
 
@@ -38,14 +42,12 @@ export interface CustomTheme {
 export interface CleanMermaidSettings {
 	/** 插件绘制的所有界面文案使用的语言。 */
 	language: LanguageSetting;
-	/** Obsidian 浅色外观下使用的主题。 */
+	/** Obsidian 浅色外观下使用的主题；开启跟随时与 darkThemeId 组成一个内置主题系列。 */
 	lightThemeId: string;
 	/** Obsidian 深色外观下使用的主题。 */
 	darkThemeId: string;
-	/** 自动跟随 Obsidian 明暗；关闭则固定用某个主题。 */
+	/** 跟随 Obsidian 明暗自动使用所选主题系列的浅 / 深版本；关闭后可分别指定。 */
 	followAppearance: boolean;
-	/** followAppearance 关闭时使用的主题。 */
-	fixedThemeId: string;
 
 	/** 默认布局：没有单独选布局的图都用它。字段名是历史遗留，别改 —— 它是存档里的键。 */
 	layoutEngine: LayoutEngine;
@@ -82,7 +84,6 @@ export const DEFAULT_SETTINGS: CleanMermaidSettings = {
 	lightThemeId: "clean-light",
 	darkThemeId: "clean-dark",
 	followAppearance: true,
-	fixedThemeId: "clean-light",
 
 	layoutEngine: "elk",
 	diagramLayouts: {},
@@ -109,33 +110,19 @@ export const DEFAULT_SETTINGS: CleanMermaidSettings = {
 	customThemes: [],
 };
 
-/** 内置主题改名为 Clean Light / Clean Dark 之前所使用的主题 id。 */
-const LEGACY_THEME_IDS: Record<string, string> = {
-	"codex-light": "clean-light",
-	"codex-dark": "clean-dark",
-};
-
-/** 0.1.8 及更早版本写入的旧字段，只在迁移时出现。 */
-type LegacySettings = CleanMermaidSettings & { doubleClickReset?: boolean };
+/** 旧版本写入、现已移除的字段，只在迁移时出现。 */
+type LegacySettings = CleanMermaidSettings & { doubleClickReset?: boolean; fixedThemeId?: string };
 
 /**
  * 把早期版本写入的配置映射到当前的结构，改名、换开关之后已保存的设置仍可继续使用。
  * 有内容被改写时返回 true。
  */
 export function migrateSettings(settings: CleanMermaidSettings): boolean {
-	let changed = false;
-	const keys = ["lightThemeId", "darkThemeId", "fixedThemeId"] as const;
-	for (const key of keys) {
-		const mapped = LEGACY_THEME_IDS[settings[key]];
-		if (mapped) {
-			settings[key] = mapped;
-			changed = true;
-		}
-	}
+	let changed = migrateThemeSettings(settings as CleanMermaidSettings & { fixedThemeId?: string });
+	const legacy = settings as LegacySettings;
 
 	// 旧的布尔开关只表达「双击要不要复位缩放」。关掉它的用户是不想让双击有任何动作，
 	// 保留这个意图；开着的人拿新默认值（双击展开），这正是这次改动要送出去的能力。
-	const legacy = settings as LegacySettings;
 	if (typeof legacy.doubleClickReset === "boolean") {
 		if (!legacy.doubleClickReset) {
 			settings.doubleClickAction = "off";
@@ -172,6 +159,20 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		if (key === "pngScale") {
 			await this.plugin.updateSettings({ pngScale: Number(value) as PngScale });
+		} else if (key === "followAppearance") {
+			if (value === true) {
+				const pair = themeFamilyForSettings(this.plugin.settings);
+				await this.plugin.updateSettings({
+					followAppearance: true,
+					lightThemeId: pair.light,
+					darkThemeId: pair.dark,
+				});
+			} else {
+				await this.plugin.updateSettings({ followAppearance: false });
+			}
+			// 浅色 / 深色下拉框随开关展开或收起，声明式定义得重建。
+			this.update();
+			return;
 		} else {
 			await this.plugin.updateSettings({ [key]: value });
 		}
@@ -211,44 +212,61 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 				heading: t("Appearance", "外观", "外観", "모양"),
 				items: [
 					{
+						name: t("Theme", "主题", "テーマ", "테마"),
+						desc: t(
+							"Built-in theme family. Light and dark modes use the matching light and dark versions.",
+							"内置主题系列；浅色与深色模式分别使用该系列对应的浅色与深色版本。",
+							"組み込みテーマの系統です。ライトモードとダークモードで、それぞれ対応するライト版・ダーク版を使います。",
+							"기본 제공 테마 계열입니다. 라이트 모드와 다크 모드에서 각각 대응하는 라이트·다크 버전을 사용합니다.",
+						),
+						visible: () => this.plugin.settings.followAppearance,
+						render: (setting: Setting) => {
+							setting.addDropdown((dropdown) => {
+								for (const pair of BUILTIN_THEME_PAIRS) {
+									dropdown.addOption(pair.id, pair.name);
+								}
+								dropdown.setValue(themeFamilyForSettings(this.plugin.settings).id);
+								dropdown.onChange(async (value) => {
+									const pair = findThemePair(value);
+									if (!pair) {
+										return;
+									}
+									await this.plugin.updateSettings({ lightThemeId: pair.light, darkThemeId: pair.dark });
+								});
+							});
+						},
+					},
+					{
+						name: t("Follow Obsidian appearance", "跟随 Obsidian 明暗", "Obsidian の外観に従う", "Obsidian 모양 따르기"),
+						desc: t(
+							"Follow Obsidian's light/dark mode automatically using the selected theme family. Turn off to choose the light and dark themes separately.",
+							"随 Obsidian 明暗自动使用所选主题系列的浅色 / 深色版本；关闭后可分别指定浅色与深色模式主题。",
+							"Obsidian のライト・ダークに合わせて、選んだテーマ系統のライト版・ダーク版を自動で使います。オフにすると、ライト用とダーク用のテーマを個別に選べます。",
+							"Obsidian의 라이트·다크 모드에 맞춰 선택한 테마 계열의 라이트·다크 버전을 자동으로 사용합니다. 끄면 라이트용과 다크용 테마를 각각 선택할 수 있습니다.",
+						),
+						control: { type: "toggle", key: "followAppearance" },
+					},
+					{
 						name: t("Light appearance theme", "浅色模式主题", "ライトモードのテーマ", "라이트 모드 테마"),
 						desc: t(
-							"Theme used while Obsidian is in light mode.",
-							"Obsidian 处于浅色模式时使用的主题。",
-							"Obsidian がライトモードのときに使うテーマです。",
-							"Obsidian이 라이트 모드일 때 사용할 테마입니다.",
+							"Theme used while Obsidian is in light mode. Shown when “Follow Obsidian appearance” is off.",
+							"Obsidian 处于浅色模式时使用的主题；关闭「跟随 Obsidian 明暗」后显示。",
+							"Obsidian がライトモードのときに使うテーマです。「Obsidian の外観に従う」をオフにすると表示されます。",
+							"Obsidian이 라이트 모드일 때 사용할 테마입니다. ‘Obsidian 모양 따르기’를 끄면 표시됩니다.",
 						),
+						visible: () => !this.plugin.settings.followAppearance,
 						control: { type: "dropdown", key: "lightThemeId", options: themeOptions },
 					},
 					{
 						name: t("Dark appearance theme", "深色模式主题", "ダークモードのテーマ", "다크 모드 테마"),
 						desc: t(
-							"Theme used while Obsidian is in dark mode.",
-							"Obsidian 处于深色模式时使用的主题。",
-							"Obsidian がダークモードのときに使うテーマです。",
-							"Obsidian이 다크 모드일 때 사용할 테마입니다.",
+							"Theme used while Obsidian is in dark mode. Shown when “Follow Obsidian appearance” is off.",
+							"Obsidian 处于深色模式时使用的主题；关闭「跟随 Obsidian 明暗」后显示。",
+							"Obsidian がダークモードのときに使うテーマです。「Obsidian の外観に従う」をオフにすると表示されます。",
+							"Obsidian이 다크 모드일 때 사용할 테마입니다. ‘Obsidian 모양 따르기’를 끄면 표시됩니다.",
 						),
+						visible: () => !this.plugin.settings.followAppearance,
 						control: { type: "dropdown", key: "darkThemeId", options: themeOptions },
-					},
-					{
-						name: t("Follow Obsidian appearance", "跟随 Obsidian 明暗", "Obsidian の外観に従う", "Obsidian 모양 따르기"),
-						desc: t(
-							"Switch between the light and dark theme automatically. Turn off to pin one theme.",
-							"随 Obsidian 明暗自动切换主题；关闭后固定使用下方指定的主题。",
-							"ライトとダークのテーマを自動で切り替えます。オフにすると、下で選んだテーマを常に使います。",
-							"라이트 테마와 다크 테마를 자동으로 전환합니다. 끄면 아래에서 선택한 테마가 항상 적용됩니다.",
-						),
-						control: { type: "toggle", key: "followAppearance" },
-					},
-					{
-						name: t("Fixed theme", "固定主题", "固定テーマ", "고정 테마"),
-						desc: t(
-							"Used when “Follow Obsidian appearance” is off.",
-							"当「跟随 Obsidian 明暗」关闭时使用的主题。",
-							"「Obsidian の外観に従う」がオフのときに使うテーマです。",
-							"‘Obsidian 모양 따르기’를 끈 경우에 사용할 테마입니다.",
-						),
-						control: { type: "dropdown", key: "fixedThemeId", options: themeOptions },
 					},
 				],
 			},
