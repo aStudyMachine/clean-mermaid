@@ -141,7 +141,8 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
    Live Preview still shows the card with ELK. Where a 1.14.x test install is available, also check
    that Live Preview leaves the native trust prompt visible until you allow rendering.
 4. Switching the Obsidian appearance re-renders diagrams with the matching theme — including
-   `%% cm:plain %%` diagrams and ones under a fixed (non-following) theme.
+   `%% cm:plain %%` diagrams and ones under manually chosen light or dark themes (after turning off
+   *Follow Obsidian appearance*).
 5. Resizing the pane re-fits the diagram and keeps it centred; a very narrow pane does not overflow.
    After zooming and panning by hand, changing *PNG resolution*, the interface language or
    *Toolbar visibility* keeps that view; changing *Auto-fit* or *Maximum upscale* re-fits.

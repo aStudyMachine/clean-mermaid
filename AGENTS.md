@@ -91,17 +91,20 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   兼容性及必要的使用方式。内部维护记录可以一句概括，不展开实现细节、重构、开发工具、CI / 部署流程、
   元数据清理、品牌措辞调整或社区上架 / 复审内容。复审里「不修的项」及其理由、跑过的验证过程
   留在 `TODO.md`。
-- GitHub Release 说明在「面向普通用户」之上另有固定格式：**英文在前、中文在后**，按
-  New / Changed / Fixed / Compatibility（中文新增 / 变更 / 修复 / 兼容性）分节，只写用户能直接
-  感知的变化；无用户可见变化的版本写一句双语「仅内部维护」。模板与细则见
+- GitHub Release 说明在「面向普通用户」之上另有固定格式：以 `# Clean Mermaid <版本>` 开头，
+  **英文在前、中文在后**，依次用 `## English` / `## 简体中文` 分区，每区按
+  `### New features` / `### Bug fixes` / `### Experience improvements` / `### Compatibility`
+  （中文 `### 新功能` / `### 问题修复` / `### 使用体验优化` / `### 兼容性`）分节，每条用
+  `**短标题**：说明句` 组织；只写用户能直接感知的变化，无用户可见变化的版本写一句双语
+  「仅内部维护」。模板与细则见
   [.agents/skills/obsidian-plugin-release/SKILL.md](.agents/skills/obsidian-plugin-release/SKILL.md)。
 - **发版顺序是硬门禁**（任何一步不过就别继续）：抬 `manifest.json` / `package.json` /
-  `versions.json` 三处版本并按 `npm install` 同步 lock → 推 dev →
-  **对 dev HEAD 跑 `Review branch` 预览，无 Error 级才继续**（规则只看文件内容，扫描不过就不合默认分支）→
-  合默认分支并推送 → **断言合并提交与预览提交的文件树一致**（`git diff --stat <预览SHA> <合并提交>`
-  为空；不为空就对合并提交补扫）→ dry-run（`publish` 不勾）
-  比对 CI 与本机三个产物的 sha256 逐一相同 → `publish=true` 建 Release 并签 attestation →
-  补双语发布说明 → 点「Check for new releases」→ **等该 version 的条目回到 Completed 才算发完**
+  `versions.json` 三处版本并按 `npm install` 同步 lock → 候选提交合入 dev 并推送，确保 dev 是最新代码 →
+  **对 dev HEAD 跑 `Review branch` 预览，无 Error 级才继续** → 在 dev 上 dry-run（`publish` 不勾），
+  比对 CI 与本机三个产物的 sha256 逐一相同 → 在 dev 上 `publish=true` 建 Release 并签 attestation
+  （tag 指向该提交）→ 合并 dev 回 main 并推送 → **断言 main 合并提交与预览提交的文件树一致**
+  （`git diff --stat <预览SHA> <合并提交>` 为空；不为空就对合并提交补扫）→ 补双语发布说明 →
+  点「Check for new releases」→ **等该 version 的条目回到 Completed 才算发完**
   （Failed 等于插件在市场搜不到，见「动手前必知的事实」）。`release.yml` 里的「代码侧守卫」是把
   已知 Error 级规则抄成 grep 的本地兜底，不能替代预览扫描。
 - 提交信息遵循 Conventional Commits；提交与推送等维护者明确要求后再做。
@@ -123,7 +126,7 @@ ELK 默认布局、自适应居中、缩放平移、图片化预览、PNG/SVG �
   这是换渲染器（见 [docs/pele-migration.md](docs/pele-migration.md)）能只改一个实现文件的前提，
   不要为了少写一个文件又把 `import mermaid`、读 `window.pele` 或 `normalizeSvg` 搬回上层。
 - **mermaid 版本已固定（13.0.0），升级前先核对 [docs/obsidian-internals.md](docs/obsidian-internals.md)
-  「mermaid 13 的配置语义」并在本地跑验证（四套主题着色、ELK/layered 差异、指令合并优先级、
+  「mermaid 13 的配置语义」并在本地跑验证（全部内置主题着色、ELK/layered 差异、指令合并优先级、
   `themeVariables` 字体栈清洗、`diamond.size` 契约）**：`mermaid`、`@mermaid-js/layout-elk`、
   `@mermaid-js/shared` 三者钉同一精确版本；ELK 注册与 `ELK_NOT_INSTALLED` 校验、`diamond.size`
   覆写都在 `src/mermaid-runtime.ts`，升级后 `npm run test:harness` 的三页必须全过。v12 的

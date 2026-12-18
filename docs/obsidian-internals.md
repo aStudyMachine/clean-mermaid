@@ -168,7 +168,7 @@
 - **状态图迁移标签与状态节点同形**：v13 的 state 渲染器把连线标签画成 `stateEdgeLabelBackground`
   填充、`transitionColor`（与连线同色）描边的圆角矩形，和状态节点的 `stateBkg` + `nodeBorder` 几乎
   没有区别，在 Clean Light / Neutral Light 这类低对比主题里容易把两者看成同一种节点。主题变量里没有单独
-  控制标签边框的键（`transitionColor` 同时决定连线颜色），所以四套内置主题补了
+  控制标签边框的键（`transitionColor` 同时决定连线颜色），所以所有内置主题补了
   `stateEdgeLabelBackground`（取与状态节点明显不同的底色，如 Neutral Light 用 `#e4e4e7`）与
   `transitionLabelColor`（弱化文字）；标签保留圆角描边，不做 SVG 后处理，plain 保持原生外观。
 - **主题改名**：v13 的 `default` / `dark` 是全新配色；v12 的默认观感改叫 `classic` / `classic-dark`。
