@@ -13,7 +13,7 @@ import {
 	type ExportBundle,
 } from "./export";
 import { parseBlockDirectives } from "./directives";
-import { resolveLayout, type LayoutEngine } from "./layout";
+import { resolveLayout, type LayoutEngine, type LayoutResolution } from "./layout";
 import { DiagramViewerModal } from "./viewer";
 import { markViewerOpened, shouldShowViewerHint, viewerOpened } from "./hints";
 
@@ -25,6 +25,8 @@ interface ManualView {
 	width: number;
 	height: number;
 }
+
+const LAYOUT_NAMES: Record<LayoutEngine, string> = { elk: "ELK", dagre: "Dagre", pele: "Pele" };
 
 /**
  * 一个已渲染的 ```mermaid 块：负责渲染图表、套上卡片，并持有全部交互
@@ -104,13 +106,7 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 
 		const plain = !settings.enableRendering || directives.plain === true;
 		const theme = plain ? null : resolveActiveTheme(settings, isDark, directives.themeId);
-		const override = this.identity && this.plugin.getDiagramLayout(this.identity);
-		const { layout, peleFallback } = resolveLayout({
-			plain,
-			wanted: override ?? directives.layout ?? settings.layoutEngine,
-			defaultLayout: settings.layoutEngine,
-			pele: this.plugin.pele,
-		});
+		const { layout, peleFallback } = this.layoutSelection(plain, directives.layout);
 
 		// 几何因素与「只影响界面/导出」的因素分开记：换语言、切换图片化都会重建卡片，
 		// 但没必要把用户的缩放/平移丢掉。
@@ -192,8 +188,16 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			}
 			console.error("[clean-mermaid] failed to render a diagram", error);
 			this.rendered = null;
-			this.showError(error, code, layout === "pele");
+			this.showError(error, layout === "pele");
 		}
+	}
+
+	private layoutSelection(plain: boolean, directive?: LayoutEngine) {
+		const { settings, pele } = this.plugin;
+		const override = this.identity && this.plugin.getDiagramLayout(this.identity);
+		const wanted = override ?? directive ?? settings.layoutEngine;
+		const resolution = resolveLayout({ plain, wanted, defaultLayout: settings.layoutEngine, pele });
+		return { ...resolution, override, directive, plain };
 	}
 
 	private build(rendered: RenderedDiagram, plain: boolean, preserve: ManualView | null): void {
@@ -351,24 +355,27 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 			this.layoutMenu = null;
 			plugin.releaseMenu(close);
 		});
-		const selected = plugin.getDiagramLayout(identity);
+		const { directives } = parseBlockDirectives(this.source, plugin.settings.enableDirectives);
+		const selection = this.layoutSelection(!plugin.settings.enableRendering || directives.plain === true, directives.layout);
+		menu.addItem((item) => item.setTitle(this.layoutStatus(selection)).setIsLabel(true));
+		menu.addSeparator();
 		// 没有宿主 Pele（Obsidian 1.15 之前）时留着这一项但置灰，让人知道它存在、只是用不了。
 		const peleUnavailable = plugin.pele === "unavailable";
 		const choices: { label: string; layout?: LayoutEngine; disabled?: boolean }[] = [
-			{ label: plugin.t("Follow default", "跟随默认", "既定の設定に従う", "기본 설정 따르기") },
-			{ label: "ELK", layout: "elk" },
-			{ label: "Dagre", layout: "dagre" },
+			{ label: plugin.t("Follow directive or default", "跟随指令或默认布局", "指示または既定の設定に従う", "지시문 또는 기본 설정 따르기") },
+			{ label: LAYOUT_NAMES.elk, layout: "elk" },
+			{ label: LAYOUT_NAMES.dagre, layout: "dagre" },
 			{
 				label: peleUnavailable
 					? plugin.t("Pele (requires Obsidian 1.15+)", "Pele（需要 Obsidian 1.15+）", "Pele（Obsidian 1.15 以降が必要）", "Pele(Obsidian 1.15 이상 필요)")
-					: "Pele",
+					: LAYOUT_NAMES.pele,
 				layout: "pele",
 				disabled: peleUnavailable,
 			},
 		];
 		for (const { label, layout, disabled } of choices) {
 			menu.addItem((item) => {
-				item.setTitle(label).setChecked(layout === selected).setDisabled(disabled === true);
+				item.setTitle(label).setChecked(layout === selection.override).setDisabled(disabled === true);
 				if (disabled) {
 					return;
 				}
@@ -386,6 +393,37 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 		plugin.claimMenu(close);
 		this.layoutMenu = menu;
 		menu.showAtPosition({ x: left, y: bottom }, anchor.ownerDocument);
+	}
+
+	private layoutStatus(selection: LayoutResolution & { override?: LayoutEngine; directive?: LayoutEngine; plain: boolean }): string {
+		const t = this.plugin.t.bind(this.plugin);
+		const actual = this.rendered?.mermaidLayout;
+		if (actual?.kind === "custom") {
+			return t("Layout is built into this diagram type", "此图表类型使用自己的排版", "この図の種類は独自のレイアウトを使用します", "이 다이어그램 유형에는 자체 레이아웃이 있습니다");
+		}
+		if (actual?.kind === "graph" && !actual.found) {
+			return t("Current layout: Mermaid fallback", "当前布局：Mermaid 回退布局", "現在のレイアウト：Mermaid の代替レイアウト", "현재 레이아웃: Mermaid 대체 레이아웃");
+		}
+
+		let name = LAYOUT_NAMES[selection.layout];
+		let source: string;
+		if (actual?.kind === "graph" && actual.name !== selection.layout) {
+			name = actual.name === "dagre" ? LAYOUT_NAMES.dagre : actual.name;
+			source = t("Mermaid source", "Mermaid 源码", "Mermaid ソース", "Mermaid 소스");
+		} else if (selection.peleFallback) {
+			source = t("Pele unavailable", "Pele 不可用", "Pele を使用できません", "Pele 사용 불가");
+		} else if (selection.plain && selection.layout !== "pele") {
+			source = t("Plain block", "plain 块", "素の表示", "기본 표시");
+		} else if (selection.override) {
+			source = t("Diagram choice", "单图选择", "図ごとの選択", "다이어그램별 선택");
+		} else if (selection.directive) {
+			source = "cm:layout";
+		} else {
+			source = t("Default setting", "默认设置", "既定の設定", "기본 설정");
+		}
+		return this.rendered
+			? t(`Current layout: ${name} (${source})`, `当前布局：${name}（${source}）`, `現在のレイアウト：${name}（${source}）`, `현재 레이아웃: ${name} (${source})`)
+			: t(`Selected layout: ${name} (${source})`, `所选布局：${name}（${source}）`, `選択中のレイアウト：${name}（${source}）`, `선택한 레이아웃: ${name} (${source})`);
 	}
 
 	private showSource(stage: HTMLDivElement, menuButton: HTMLButtonElement, focus = true): void {
@@ -756,15 +794,11 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 	}
 
 	private async copySource(): Promise<void> {
-		const bundle = this.bundle();
-		if (!bundle) {
-			return;
-		}
-		await copyDiagramSource(bundle, this.plugin.language);
+		await copyDiagramSource(this.source, this.plugin.language);
 	}
 
 	/** `pele` 为 true 表示这次失败的是 Pele 渲染，标题与提示都换成对应的说法。 */
-	private showError(error: unknown, code: string, pele = false): void {
+	private showError(error: unknown, pele: boolean): void {
 		// Pele 下没有公式渲染器：给一句能照做的提示，而不是把引擎的报错原样贴出来。
 		const mathUnsupported = error instanceof PeleMathUnsupportedError;
 		// mermaid 13 的 MermaidError.message 是多行 code frame；错误卡片只用单行 shortMessage
@@ -775,16 +809,17 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 				: undefined;
 		const message = mathUnsupported
 			? this.plugin.t(
-					"Pele cannot render math formulas. Switch this diagram to ELK or Dagre.",
-					"Pele 布局暂不支持数学公式，请把这张图切换为 ELK 或 Dagre。",
-					"Pele は数式を描画できません。この図を ELK または Dagre に切り替えてください。",
-					"Pele는 수식을 렌더링할 수 없습니다. 이 다이어그램을 ELK 또는 Dagre로 전환하세요.",
+					"Pele cannot render math formulas.",
+					"Pele 布局暂不支持数学公式。",
+					"Pele は数式を描画できません。",
+					"Pele는 수식을 렌더링할 수 없습니다.",
 				)
 			: typeof shortMessage === "string" && shortMessage !== ""
 				? shortMessage
 				: error instanceof Error
 					? error.message
 					: String(error);
+		this.layoutMenu?.hide();
 		this.containerEl.empty();
 		this.plugin.releaseMenu(this.closeMenu);
 		this.resizeObserver?.disconnect();
@@ -804,25 +839,36 @@ export class CleanMermaidBlock extends MarkdownRenderChild {
 				: this.plugin.t("Mermaid render failed", "Mermaid 渲染失败", "Mermaid の描画に失敗しました", "Mermaid 렌더링에 실패했습니다"),
 		});
 		card.createDiv({ cls: "cm-error-message", text: message });
-		card.createDiv({
-			cls: "cm-error-hint",
-			text: pele
-				? this.plugin.t(
-						"Tip: choose ELK or Dagre in the Layout menu, or add %% cm:layout=elk %% at the top of the block.",
-						"提示：在「布局」菜单里改选 ELK 或 Dagre，或在代码块开头加上 %% cm:layout=elk %%。",
-						"ヒント：「レイアウト」メニューで ELK または Dagre を選ぶか、ブロックの先頭に %% cm:layout=elk %% を追加します。",
-						"팁: ‘레이아웃’ 메뉴에서 ELK 또는 Dagre를 선택하거나 블록 맨 위에 %% cm:layout=elk %%를 추가하세요.",
-					)
-				: this.plugin.t(
-						"Tip: add %% cm:layout=dagre %% at the top of the block to fall back to the classic layout engine.",
-						"提示：在代码块开头加上 %% cm:layout=dagre %% 可回退到经典布局引擎。",
-						"ブロックの先頭に %% cm:layout=dagre %% を追加すると、従来のレイアウトエンジンに切り替えられます。",
-						"블록 맨 위에 %% cm:layout=dagre %%를 추가하면 기존 레이아웃 엔진으로 전환할 수 있습니다.",
-					),
+		const actions = card.createDiv({ cls: "cm-error-actions" });
+		const addAction = (label: string, click: (button: HTMLButtonElement) => void) => {
+			const button = actions.createEl("button", { text: label, attr: { type: "button" } });
+			button.addEventListener("click", (event) => {
+				event.stopPropagation();
+				click(button);
+			});
+		};
+		const identity = this.identity;
+		if (identity) {
+			addAction(this.plugin.t("Change layout", "切换布局", "レイアウトを変更", "레이아웃 변경"), (button) => {
+				this.showLayoutMenu(identity, button);
+			});
+		}
+		addAction(this.plugin.t("Retry", "重试", "再試行", "다시 시도"), (button) => {
+			button.disabled = true;
+			void this.refresh(true);
 		});
+		addAction(this.plugin.t("Copy source", "复制源码", "ソースコードをコピー", "소스 코드 복사"), () => void this.copySource());
+
 		const details = card.createEl("details", { cls: "cm-error-details" });
 		details.createEl("summary", { text: this.plugin.t("Show source", "查看源码", "ソースを確認", "소스 보기") });
-		details.createEl("pre", { text: code });
+		details.createEl("pre", { text: this.source });
+		if (this.editSource) {
+			addAction(this.plugin.t("Edit source", "编辑源码", "ソースコードを編集", "소스 코드 편집"), () => {
+				if (!this.editSource?.()) {
+					details.open = true;
+				}
+			});
+		}
 
 		if (!this.plugin.warnedAboutRenderFailure) {
 			this.plugin.warnedAboutRenderFailure = true;

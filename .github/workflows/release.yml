@@ -63,9 +63,9 @@ jobs:
             problems=1
           fi
 
-          # prefer-create-el 在复审里只是 Warning，不阻断发布，所以这里也只告警：渲染期测量容器
-          # 要在没有 Obsidian 的纯浏览器 harness 里跑，用不了 createEl（见 src/pele-runtime.ts、
-          # src/svg-utils.ts）。别把它升回硬失败——社区扫描已在 2026-12-07 对这两处判 Warning。
+          # prefer-create-el 在复审里只是 Warning，不阻断发布，所以这里也只告警。源码已改用
+          # Obsidian 的 createDiv / createSpan，浏览器验证页用 tests/browser/host-fixture.ts 里的
+          # 最小 DOM 助手垫片跑通。别把它升回硬失败——社区复审对该规则只判 Warning。
           raw_create=$(grep -rn 'document\.createElement' src/ || true)
           if [ -n "$raw_create" ]; then
             echo "::warning::document.createElement（obsidianmd/prefer-create-el，Warning 级）—— 优先改用 Obsidian 的 createEl / createDiv"

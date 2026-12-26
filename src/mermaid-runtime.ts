@@ -1,4 +1,4 @@
-import mermaid from "mermaid";
+import mermaid, { type ExtensionPlugin } from "mermaid";
 import { elkLayouts } from "@mermaid-js/layout-elk";
 import { diamond } from "@mermaid-js/shared/shapes/basic";
 import type { Pads } from "@mermaid-js/shared/shapes/kit";
@@ -63,7 +63,25 @@ const renderQueue = createSerialQueue();
 interface RenderOutcome {
 	svg: string;
 	warnings: readonly { code?: string }[];
+	mermaidLayout: RenderedDiagram["mermaidLayout"];
 }
+
+let observedLayout: { id: string; value?: RenderedDiagram["mermaidLayout"] } | undefined;
+
+// 从实际渲染拿到合并后的布局配置；源码自带的 init 指令可以覆盖插件注入的布局。
+const readLayout: ExtensionPlugin = {
+	kind: "extension",
+	id: "cm-read-layout",
+	postLayout(laidOut, context) {
+		// 只读外层图表。嵌套图表也会调用同一个钩子。
+		if (observedLayout?.id === context.idPrefix) {
+			observedLayout.value = laidOut.kind === "graph"
+				? { kind: "graph", name: String(context.config.layout), found: context.layoutFound === true }
+				: { kind: "custom" };
+		}
+		return laidOut;
+	},
+};
 
 function renderWithDecisionShape(
 	request: RenderRequest,
@@ -74,10 +92,12 @@ function renderWithDecisionShape(
 		const previous = compactDecisionShapeActive;
 		compactDecisionShapeActive =
 			request.decisionShape === "compact" && !request.plain && request.theme !== null;
+		observedLayout = { id };
 		try {
 			const result = await mermaid.render(id, code);
-			return { svg: result.svg, warnings: result.warnings ?? [] };
+			return { svg: result.svg, warnings: result.warnings ?? [], mermaidLayout: observedLayout.value };
 		} finally {
+			observedLayout = undefined;
 			compactDecisionShapeActive = previous;
 		}
 	});
@@ -85,7 +105,7 @@ function renderWithDecisionShape(
 
 async function initializeRuntime(): Promise<void> {
 	// ELK 在 v13 是独立布局包：必须先注册，否则选 elk 的图会静默回落内置 layered。
-	await mermaid.registerPlugins([elkLayouts]);
+	await mermaid.registerPlugins([elkLayouts, readLayout]);
 	installCompactDecisionShape();
 	mermaid.initialize({
 		startOnLoad: false,
@@ -268,7 +288,7 @@ export async function renderDiagram(request: RenderRequest): Promise<RenderedDia
 	const outcome = await renderWithDecisionShape(request, id, code);
 	assertRequestedLayoutAvailable(request, outcome.warnings);
 
-	const normalized = normalizeSvg(outcome.svg);
+	const normalized = { ...normalizeSvg(outcome.svg), mermaidLayout: outcome.mermaidLayout };
 	cache.set(key, normalized);
 	while (cache.size > CACHE_LIMIT) {
 		const oldest = cache.keys().next().value;

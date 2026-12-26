@@ -10,7 +10,7 @@ import { openAsar, parseFlags } from "./obsidian-asar.mjs";
 
 const USAGE = "node scripts/verify-takeover.mjs [\"<obsidian.asar>\"] [--allow-stale]";
 
-/** [说明, 稳定片段或允许压缩器变量换名的正则] */
+/** [说明, 片段、正则或返回匹配次数的检查函数] */
 const SHARED_CHECKS = [
 	// —— 阅读视图接管
 	["阅读视图：官方按 code.language-mermaid 扫描", ['findAll("code.language-mermaid")']],
@@ -61,6 +61,20 @@ const PELE_CSS_RULE = new RegExp(
 	"body,\\.mermaid\\{" + PELE_HOST_VARIABLES.map((name) => `(?=[^}]*--pele-${name}:)`).join(""),
 );
 
+function countPeleSanitizer(buffer) {
+	// 在 app.js 内核对函数名，避免 quicklook.js 的同类回调干扰。
+	const header = JSON.parse(buffer.subarray(16, 16 + buffer.readUInt32LE(12)).toString("utf8"));
+	const entry = header.files?.["app.js"];
+	if (entry?.offset === undefined) {
+		return 0;
+	}
+	const start = 8 + buffer.readUInt32LE(4) + Number(entry.offset);
+	const app = buffer.subarray(start, start + entry.size).toString("latin1");
+	const exported = /sanitizeHTMLToDom:\(\)=>([\w$]+)(?=[,}])/.exec(app)?.[1];
+	const callbacks = app.matchAll(/sanitize:([\w$]+)=>\{let [\w$]+=([\w$]+)\(\1\);/g);
+	return Array.from(callbacks).filter((match) => match[2] === exported).length;
+}
+
 const PELE_CHECKS = [
 	["官方渲染器加载 lib/pele.min.js", ['("/lib/pele.min.js")']],
 	["不再读取旧信任键或渲染未信任守卫", ['"mermaid-vault-trust"', 'createDiv("mermaid-wrapper is-guarded")'], 0],
@@ -71,7 +85,7 @@ const PELE_CHECKS = [
 	["Pele 以普通脚本加载（默认 text/javascript 而非 module），顶层 var 才成为全局", [/function \w+\(\w+,\w+="text\/javascript"\)\{return new Promise\(\(\w+,\w+\)=>\{let \w+=document\.createElement\("script"\);\w+\.type=\w+,\w+\.src=\w+/g]],
 	// —— 消毒口径（src/main.ts 的 probePele 用公开的 sanitizeHTMLToDom）：官方也是先消毒再用，且用的就是它
 	["官方把 pele.render 的 svg 先消毒再用", [/\{svg:(\w+),mermaidType:\w+\}=pele\.render\(\w+,\{[^{}]{0,200}\}\),(\w+)=\w+\(\1\)\.firstChild/g]],
-	["官方渲染器消毒 Pele 输出用的就是公开的 sanitizeHTMLToDom", [/sanitize:\w+=>\{let \w+=(\w+)\(\w+\);[\s\S]{0,900000}?sanitizeHTMLToDom:\(\)=>\1/g]],
+	["官方渲染器消毒 Pele 输出用的就是公开的 sanitizeHTMLToDom", [countPeleSanitizer]],
 	// —— 主题映射（src/pele-theme.ts 把这些 --pele-* 烘进 SVG）；宿主改名只会表现为颜色悄悄不对
 	["样式表在 body, .mermaid 上定义插件烘焙的全部 --pele-* 变量", [PELE_CSS_RULE]],
 ];
@@ -93,7 +107,10 @@ const usesPele = major > 1 || (major === 1 && minor >= 15);
 const checks = [...SHARED_CHECKS, ...(usesPele ? PELE_CHECKS : LEGACY_CHECKS)];
 
 /** 片段的出现次数。带捕获组的正则用 `g` 标记走 matchAll —— `split` 会把捕获组也算进结果。 */
-function count(text, needle) {
+function count(needle) {
+	if (typeof needle === "function") {
+		return needle(buffer);
+	}
 	if (needle instanceof RegExp && needle.global) {
 		return Array.from(text.matchAll(needle)).length;
 	}
@@ -102,7 +119,7 @@ function count(text, needle) {
 
 let failed = 0;
 for (const [name, needles, exactCount] of checks) {
-	const counts = needles.map((needle) => count(text, needle));
+	const counts = needles.map(count);
 	const ok = counts.every((count) => exactCount === undefined ? count > 0 : count === exactCount);
 	if (!ok) {
 		failed++;
