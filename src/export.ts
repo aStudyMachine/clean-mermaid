@@ -218,9 +218,9 @@ export async function copyDiagramPng(
 	}
 }
 
-export async function copyDiagramSource(bundle: ExportBundle, language: Language): Promise<void> {
+export async function copyDiagramSource(source: string, language: Language): Promise<void> {
 	try {
-		await copyText(bundle.source);
+		await copyText(source);
 		new Notice(
 			pick(
 				language,

@@ -30,7 +30,7 @@ const base: CleanMermaidSettings = {
 	diagramLayouts: {},
 	elkMergeEdges: "default",
 	elkNodePlacement: "default",
-	fitMode: "width",
+	fitMode: "contain",
 	maxUpscale: 120,
 	maxHeightVh: 100,
 	wheelZoom: true,

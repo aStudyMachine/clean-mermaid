@@ -82,10 +82,12 @@ flowchart TD
 | Reset to auto-fit | `Reset zoom` in the `⋯` menu, or click the zoom badge in the corner (the gesture can be given back to double-click in the settings) |
 | Menu | `⋯` in the card corner — PNG, SVG, copy image, copy source, show as source code, layout, reset |
 | Show as source code | In Live Preview, edit the Mermaid block in place. Move the cursor outside the block to see the diagram again. In Reading view, select or copy the source and click **Show as diagram** to return. |
-| Layout | Choose **ELK**, **Dagre** or **Pele** for this diagram. The choice is saved in plugin settings, leaving the note untouched. **Follow default** restores the diagram's `cm:layout` directive or the default layout. |
+| Layout | See the layout used and where it comes from. Set **ELK**, **Dagre** or **Pele** for this diagram, or choose **Follow directive or default** to clear the saved choice. |
 
 The **Layout** menu is available on fenced Mermaid blocks in notes when their source location can be
 identified. Reselect the layout if you rename the note or edit the diagram source.
+
+If a diagram fails to render, the error card lets you retry, view or copy the source, and change the layout when available. Live Preview also offers **Edit source**.
 
 ### Directives
 
@@ -119,7 +121,7 @@ own diamond.
 | --- | --- |
 | Language (at the top) | Auto (follow Obsidian), English, 简体中文, 日本語, 한국어 |
 | Appearance | Theme family (Clean / Neutral / GitHub), follow Obsidian appearance (turn off to set light and dark themes separately) |
-| Layout | Default layout (ELK/Dagre/Pele), ELK options (sub-page: merge edges, node placement strategy), auto-fit mode, max upscale, max height |
+| Layout | Default layout (ELK/Dagre/Pele), ELK options, auto-fit (**Fit width and height** or **Natural size**), max upscale, max height |
 | Interaction | Ctrl/Cmd + scroll zoom, drag to pan, toolbar visibility, double-click action (open expanded / reset zoom / do nothing) |
 | Rendering | Enable Clean Mermaid rendering, render as image, `%% cm: %%` directives, decision node shape (compact diamond / mermaid square) |
 | Export | PNG resolution (1×/2×/3×), PNG background (theme/transparent) |

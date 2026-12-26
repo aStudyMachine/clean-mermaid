@@ -132,12 +132,13 @@
   `svg` 交给一个 `sanitize` 回调，再取结果的根节点；导出表里 `sanitizeHTMLToDom` 指向的正是这个回调
   调用的那个函数（内部是 DOMPurify 加一份配置：`ALLOW_UNKNOWN_PROTOCOLS` / `RETURN_DOM_FRAGMENT` 为真，
   `FORBID_TAGS: ["style"]`，`ADD_TAGS: ["iframe"]`，另放行 `frameborder` 等几个属性）。`main.ts` 的
-  `probePele` 因此直接用 `sanitizeHTMLToDom(svg)`，与官方同一口径，不会比官方多剥或少剥东西。
+  `probePele` 因此直接用 `sanitizeHTMLToDom(svg)`。1.15.1 和 1.16.2 都在 `app.js` 内引用同一函数，
+  `verify:takeover` 核对该文件里的回调调用与导出名称。当打包改变两处代码的距离时，引用关系仍可核对。
 - **宿主自己的 `$$` 支持进不了图片**：官方给 Pele 传一个 `math` 钩子，Pele 遇到公式时调它取
   `{ svg, width, height }`；官方的钩子先放一个 `<g data-diagram-math>` 占位，消毒阶段再换成
   **`<foreignObject>` + MathJax CHTML 元素**。CHTML 靠注入文档的样式表和字体排版，在卡片、查看器与
   导出用的 `<img src="data:…">` 里一概失效；宿主这份 MathJax 也只有 CHTML 输出（asar 里没有
-  `tex2svg`）。所以 Pele 图含 `$$` 时插件显示错误卡片并提示切回 ELK / Dagre，不去借宿主的钩子
+  `tex2svg`）。Pele 图含 `$$` 时插件显示错误卡片，能定位到源码的卡片提供「切换布局」操作
   （[adr/0006](adr/0006-pele-as-optional-layout.md)）。
 
 ## mermaid 13 的配置语义

@@ -146,6 +146,8 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
 5. Resizing the pane re-fits the diagram and keeps it centred; a very narrow pane does not overflow.
    After zooming and panning by hand, changing *PNG resolution*, the interface language or
    *Toolbar visibility* keeps that view; changing *Auto-fit* or *Maximum upscale* re-fits.
+   Check that *Auto-fit* offers *Fit width and height* and *Natural size*. In a test vault,
+   load the old `width` or `viewport` setting and confirm that it migrates to *Fit width and height*.
 6. `Ctrl/Cmd + scroll` zooms around the pointer; plain scroll still scrolls the note; drag pans.
    **Double-clicking a diagram opens it expanded**, and only a double-click on the canvas counts
    (clicking toolbar buttons must not open the viewer); switching *Interaction → Double-click action*
@@ -177,14 +179,17 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
    native undo works, and move the cursor outside the block to check that the diagram returns.
    Choose *Layout → Dagre* for one diagram and check that its other open view updates. A second
    diagram with identical code must keep its own layout. Reload the plugin and check that the choice
-   persists, then choose *Follow default* to restore the directive or default layout. The note must
-   retain its original contents. Repeat on an indented fence and on a diagram within a list item.
+   persists, then choose *Follow directive or default* to clear the saved choice. The note must retain
+   its original contents. With an ELK setting and a Mermaid `init` directive for Dagre, check that
+   the menu displays Dagre as the current layout. Repeat on an indented fence and in a list item.
 9. `%% cm:theme=neutral %%`, `%% cm:layout=dagre %%`, `%% cm:layout=pele %%` and `%% cm:plain %%`
    behave as documented and never show up in the rendered diagram.
 10. Custom themes: invalid JSON is rejected and keeps the previous value; valid JSON applies
     immediately. Deleting a custom theme that is currently selected makes the three theme dropdowns
     fall back to the built-in default.
-11. A syntax error shows the error card (with the Dagre hint) and does not break the rest of the note.
+11. A syntax error shows an error card and the rest of the note remains usable. Retry and check
+    that the card still reports the error. View and copy the full source, including directives.
+    In Live Preview, *Edit source* places the cursor in the failed block.
 12. Disabling the plugin restores Obsidian's own Mermaid rendering with no leftover DOM or
     console errors.
 13. Language setting: switch among English, Simplified Chinese, Japanese and Korean. Settings,
@@ -202,8 +207,9 @@ PR). Then run this in a vault with `main.js`, `manifest.json` and `styles.css` d
     shape* says — and zoom, the expanded view, PNG/SVG export, copy image and copy source all work
     on it, in Reading view and in Live Preview. `%% cm:layout=pele %%` and picking Pele as *Default
     layout* in settings give the same drawing; switching the appearance or the theme re-colours it; a `$$`
-    formula shows an error card pointing to ELK / Dagre, and a syntax error shows Pele's line
-    number. With *Default layout* set to Pele, open a note fresh in both views: the diagrams come up
+    formula shows an error card. Use *Change layout* on it to select ELK or Dagre and verify
+    that the diagram renders again. A syntax error shows Pele's line number.
+    With *Default layout* set to Pele, open a note fresh in both views: the diagrams come up
     as Pele straight away. Reload the plugin and check that a per-diagram Pele choice persists.
     Where an Obsidian without Pele is available (1.14.x), check that settings does not list
     *Pele* (a saved Pele default stays visible) and that *Pele* is disabled in the layout menu;

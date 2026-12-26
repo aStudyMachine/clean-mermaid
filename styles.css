@@ -281,10 +281,15 @@ body.theme-dark .cm-card {
 	white-space: pre-wrap;
 }
 
-.cm-error-hint {
-	margin-top: 6px;
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
+.cm-error-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.cm-error-actions button {
+	font-size: var(--font-ui-small);
 }
 
 .cm-error-details {

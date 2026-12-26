@@ -96,10 +96,10 @@ async function main(): Promise<void> {
 		}
 	}
 
-	// 校验用户手写的 init 指令仍优先于我们的（mainBkg 决定节点填充色）。
+	// 校验手写的 init 指令仍优先于插件配置，布局菜单能拿到覆盖后的布局。
 	try {
 		const overridden = await renderDiagram({
-			code: `%%{init: {"themeVariables": {"mainBkg": "#ff0000"}}}%%\n${FLOW}`,
+			code: `%%{init: {"layout": "dagre", "themeVariables": {"mainBkg": "#ff0000"}}}%%\n${FLOW}`,
 			theme: BUILTIN_THEMES[0],
 			layout: "elk",
 			elkMergeEdges: "default",
@@ -112,6 +112,9 @@ async function main(): Promise<void> {
 			userOverrideApplied: overridden.svg.includes("#ff0000"),
 			pluginLineColorKept: overridden.svg.includes("#a1a1aa"),
 			pluginMainBkgReplaced: !overridden.svg.includes("#f1effc"),
+			pass: overridden.mermaidLayout?.kind === "graph"
+				&& overridden.mermaidLayout.name === "dagre"
+				&& overridden.mermaidLayout.found,
 		});
 	} catch (error) {
 		results.push({ check: "user directive wins", error: error instanceof Error ? error.message : String(error) });

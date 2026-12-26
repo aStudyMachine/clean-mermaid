@@ -3,6 +3,7 @@ import {
 	clamp,
 	computeFit,
 	computeViewerWindowSize,
+	normalizeFitMode,
 	MAX_SCALE,
 	MIN_SCALE,
 	type FitInput,
@@ -14,7 +15,7 @@ const input = (over: Partial<FitInput> = {}): FitInput => ({
 	naturalH: 100,
 	containerW: 800,
 	viewportH: 1000,
-	mode: "width",
+	mode: "contain",
 	maxUpscale: 1.5,
 	maxHeightRatio: 0.8,
 	...over,
@@ -53,9 +54,9 @@ describe("computeFit", () => {
 		expect(computeFit(input({ mode: "raw", naturalW: 100, naturalH: 50, containerW: 800 }))).toBe(1);
 	});
 
-	it("fits both dimensions in viewport mode", () => {
+	it("fits both dimensions at once", () => {
 		// min(800/400, 800/1200) = 0.6667。
-		expect(computeFit(input({ mode: "viewport", naturalH: 1200 }))).toBeCloseTo(8 / 12, 10);
+		expect(computeFit(input({ naturalH: 1200 }))).toBeCloseTo(8 / 12, 10);
 	});
 
 	it("never uses less than 120px of height allowance", () => {
@@ -75,6 +76,15 @@ describe("computeFit", () => {
 		expect(computeFit(input({ naturalW: 0 }))).toBe(1);
 		expect(computeFit(input({ naturalH: 0 }))).toBe(1);
 		expect(computeFit(input({ containerW: 0 }))).toBe(1);
+	});
+});
+
+describe("normalizeFitMode", () => {
+	it("preserves natural size and maps both old fit modes to the combined option", () => {
+		expect(normalizeFitMode("raw")).toBe("raw");
+		for (const mode of ["width", "viewport", "contain", undefined]) {
+			expect(normalizeFitMode(mode)).toBe("contain");
+		}
 	});
 });
 

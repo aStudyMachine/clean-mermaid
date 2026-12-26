@@ -38,6 +38,8 @@ export interface RenderedDiagram {
 	svg: string;
 	width: number;
 	height: number;
+	/** Mermaid 读取源码后的布局信息。独立排版的图表没有可切换的图布局。 */
+	mermaidLayout?: { kind: "graph"; name: string; found: boolean } | { kind: "custom" };
 }
 
 /**

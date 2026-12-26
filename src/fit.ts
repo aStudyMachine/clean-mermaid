@@ -1,4 +1,8 @@
-export type FitMode = "width" | "viewport" | "raw";
+export type FitMode = "contain" | "raw";
+
+export function normalizeFitMode(value: unknown): FitMode {
+	return value === "raw" ? "raw" : "contain";
+}
 
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 8;
@@ -25,9 +29,8 @@ export interface FitInput {
 
 /**
  * 纯函数：决定图表的初始显示缩放。
- * - "width"：按代码块宽度缩放（受 maxUpscale 与 maxHeightRatio 夹取）。
- * - "viewport"：同时装进代码块宽度和最大高度。
- * - "raw"：保持自然尺寸（永不放大），只有超出上限时才缩小。
+ * - "contain"：同时装进代码块宽度和最大高度，放大受 maxUpscale 限制。
+ * - "raw"：保持自然尺寸（永不放大），只有超过最大高度时才缩小。
  */
 export function computeFit(input: FitInput): number {
 	const { naturalW, naturalH, containerW, viewportH, mode, maxUpscale, maxHeightRatio } = input;
@@ -37,26 +40,8 @@ export function computeFit(input: FitInput): number {
 
 	const maxHeight = Math.max(viewportH * maxHeightRatio, 120);
 
-	let scale: number;
-	switch (mode) {
-		case "raw":
-			scale = 1;
-			break;
-		case "viewport":
-			scale = Math.min(containerW / naturalW, maxHeight / naturalH);
-			break;
-		case "width":
-		default:
-			scale = containerW / naturalW;
-			break;
-	}
-
-	if (mode !== "raw") {
-		scale = Math.min(scale, maxUpscale);
-	}
-	// 高度上限对所有模式都生效，免得巨大的图表把整篇笔记挤掉。
-	scale = Math.min(scale, maxHeight / naturalH);
-
+	const preferredScale = mode === "raw" ? 1 : Math.min(containerW / naturalW, maxUpscale);
+	const scale = Math.min(preferredScale, maxHeight / naturalH);
 	return clamp(scale, MIN_SCALE, MAX_SCALE);
 }
 

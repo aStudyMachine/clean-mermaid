@@ -2,6 +2,7 @@ import { App, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsi
 import type CleanMermaidPlugin from "./main";
 import type { LanguageSetting, Translation } from "./i18n";
 import type { LayoutEngine } from "./layout";
+import { normalizeFitMode, type FitMode } from "./fit";
 import {
 	BUILTIN_THEMES,
 	BUILTIN_THEME_PAIRS,
@@ -16,7 +17,6 @@ import {
 } from "./themes";
 import { unmappedThemeFields } from "./pele-theme";
 
-export type FitMode = "width" | "viewport" | "raw";
 export type ElkMergeEdges = "default" | "on" | "off";
 export type ElkNodePlacement =
 	| "default"
@@ -90,7 +90,7 @@ export const DEFAULT_SETTINGS: CleanMermaidSettings = {
 	elkMergeEdges: "default",
 	elkNodePlacement: "default",
 
-	fitMode: "width",
+	fitMode: "contain",
 	maxUpscale: 120,
 	maxHeightVh: 100,
 
@@ -120,6 +120,11 @@ type LegacySettings = CleanMermaidSettings & { doubleClickReset?: boolean; fixed
 export function migrateSettings(settings: CleanMermaidSettings): boolean {
 	let changed = migrateThemeSettings(settings);
 	const legacy = settings as LegacySettings;
+	const fitMode = normalizeFitMode(settings.fitMode);
+	if (settings.fitMode !== fitMode) {
+		settings.fitMode = fitMode;
+		changed = true;
+	}
 
 	// 旧的布尔开关只表达「双击要不要复位缩放」。关掉它的用户是不想让双击有任何动作，
 	// 保留这个意图；开着的人拿新默认值（双击展开），这正是这次改动要送出去的能力。
@@ -341,17 +346,16 @@ export class CleanMermaidSettingTab extends PluginSettingTab {
 					{
 						name: t("Auto-fit", "自适应方式", "自動調整", "자동 맞춤"),
 						desc: t(
-							"How diagrams are scaled to the editor space. Zooming manually always overrides this.",
-							"图表如何缩放到编辑器空间；手动缩放后以手动缩放为准。",
-							"図をエディター領域に合わせる方法です。手動で拡大・縮小した場合は、その倍率が優先されます。",
-							"다이어그램을 편집기 영역에 맞추는 방식입니다. 수동으로 확대하거나 축소하면 해당 배율이 우선됩니다.",
+							"Fit scales diagrams to the pane width and height limit. Natural size only shrinks diagrams that exceed the height limit.",
+							"「适应宽高」按分栏宽度和高度上限缩放；「原始尺寸」只在超过高度上限时缩小。",
+							"「幅と高さに合わせる」はペインの幅と高さの上限に合わせます。「元のサイズ」は高さの上限を超えたときだけ縮小します。",
+							"‘너비와 높이에 맞춤’은 창 너비와 높이 제한에 맞춥니다. ‘원본 크기’는 높이 제한을 넘을 때만 축소합니다.",
 						),
 						control: {
 							type: "dropdown",
 							key: "fitMode",
 							options: {
-								width: t("Fit width", "适应宽度", "幅に合わせる", "너비에 맞춤"),
-								viewport: t("Fit width and height", "适应宽高", "幅と高さに合わせる", "너비와 높이에 맞춤"),
+								contain: t("Fit width and height", "适应宽高", "幅と高さに合わせる", "너비와 높이에 맞춤"),
 								raw: t("Natural size", "原始尺寸", "元のサイズ", "원본 크기"),
 							},
 						},

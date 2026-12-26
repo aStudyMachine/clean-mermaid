@@ -290,7 +290,9 @@ export default class CleanMermaidPlugin extends Plugin {
 		const stored = (await this.loadData()) as Partial<CleanMermaidSettings> | null;
 		this.settings = Object.assign(structuredClone(DEFAULT_SETTINGS), stored ?? {});
 		// 旧版本写入的主题 id 与已删除的主题都可能在存档里留下悬空引用，统一换回内置默认。
-		if (migrateSettings(this.settings) || repairThemeReferences(this.settings)) {
+		const migrated = migrateSettings(this.settings);
+		const repaired = repairThemeReferences(this.settings);
+		if (migrated || repaired) {
 			await this.saveSettings();
 		}
 	}
